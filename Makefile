@@ -1,4 +1,4 @@
-.PHONY: install lint typecheck test test-slow check doctor spike
+.PHONY: install lint typecheck test test-slow test-network check doctor spike data transform report-data
 
 install:
 	uv sync
@@ -16,6 +16,9 @@ test:
 test-slow:
 	uv run pytest -m "slow"
 
+test-network:
+	uv run pytest -m "network"
+
 check: lint typecheck test
 
 doctor:
@@ -23,3 +26,12 @@ doctor:
 
 spike:
 	uv run python scripts/spike_savant.py
+
+data:
+	uv run wit ingest
+
+transform:
+	uv run wit transform
+
+report-data:
+	uv run wit report-data

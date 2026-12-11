@@ -2,19 +2,77 @@
 
 from __future__ import annotations
 
+import logging
+from datetime import date
+from enum import StrEnum
 from pathlib import Path
+from typing import Annotated
 
 import typer
 
-from wit.config import DEFAULT_CONFIG_PATH, load_config
+from wit.config import DEFAULT_CONFIG_PATH, LEVELS, load_config
 
 app = typer.Typer(help="Will It Translate: AAA to MLB hitter projections.", no_args_is_help=True)
+
+
+class LevelChoice(StrEnum):
+    mlb = "mlb"
+    aaa = "aaa"
+    all = "all"
+
+
+@app.callback()
+def main(verbose: Annotated[bool, typer.Option("--verbose", "-v")] = False) -> None:
+    logging.basicConfig(
+        level=logging.DEBUG if verbose else logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
 
 
 @app.command()
 def config(path: Path = DEFAULT_CONFIG_PATH) -> None:
     """Validate config.yaml and print the resolved values."""
     typer.echo(load_config(path).model_dump_json(indent=2))
+
+
+@app.command()
+def ingest(
+    level: LevelChoice = LevelChoice.all,
+    season: Annotated[list[int] | None, typer.Option(help="Repeatable; default: all")] = None,
+    start: Annotated[str | None, typer.Option(help="Clip Savant windows (YYYY-MM-DD)")] = None,
+    end: Annotated[str | None, typer.Option(help="Clip Savant windows (YYYY-MM-DD)")] = None,
+    force: bool = False,
+) -> None:
+    """Pull raw Savant pitches and MLB Stats API reference data. Existing files are skipped."""
+    from wit.ingest.pipeline import run_ingest
+
+    cfg = load_config()
+    levels = list(LEVELS) if level is LevelChoice.all else [level.value]
+    run_ingest(
+        cfg,
+        levels,  # type: ignore[arg-type]  # validated by LevelChoice
+        season or cfg.seasons,
+        start=date.fromisoformat(start) if start else None,
+        end=date.fromisoformat(end) if end else None,
+        force=force,
+    )
+
+
+@app.command()
+def transform() -> None:
+    """Build the dbt warehouse and run every data test."""
+    from wit.transform import dbt_build
+
+    if not dbt_build(load_config()):
+        raise typer.Exit(code=1)
+
+
+@app.command("report-data")
+def report_data() -> None:
+    """Write the data report (volumes, coverage, reconciliation, cohort sizes)."""
+    from wit.report_data import write_report
+
+    typer.echo(f"wrote {write_report(load_config())}")
 
 
 @app.command()

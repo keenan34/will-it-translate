@@ -10,8 +10,28 @@ PyTensor needs gcc for fast sampling: `make doctor` must report a compiler.
 Python 3.12, uv, Polars, DuckDB, dbt-duckdb, PyMC 5 + nutpie, ArviZ, statsmodels, Typer, pytest, ruff, mypy, Quarto.
 
 ## Commands
-uv sync | make check (lint + typecheck + fast tests) | make test-slow | make doctor | make spike
-Pipeline targets (added as built): make data | transform | fit | validate | report | all
+uv sync | make check (lint + typecheck + fast tests, incl. dbt build on fixtures) | make doctor
+make test-slow | make test-network (real requests, never in CI) | make spike
+make data (wit ingest: resumable, skips existing partitions) | make transform (dbt build + tests)
+make report-data (data/reports/day2.md). Still to come: make fit | validate | report | all
+Don't run `transform` while `ingest` is running: both open data/warehouse.duckdb.
+
+## Data layout
+- data/raw/{mlb,aaa}/season=YYYY/{start}_{end}.parquet: raw Savant CSV, every column a string.
+- data/raw/statsapi/{games,teams,team_hitting}/level=../season=YYYY.parquet, statsapi/people/.
+- data/warehouse.duckdb: meta.ingest_manifest plus the dbt models. The model reads
+  `player_season_level` (counts per batter, season, env) and `player_season_level_venue`.
+- env is IL, PCL or MLB (the home team's league), the level effect's three values.
+
+## Metric conventions (defined once, in dbt/models/staging/stg_pitches.sql)
+- PA excludes IBB and non-PA events (truncated_pa, caught stealing, pickoffs, ...).
+- BB% is unintentional (walk only). K is strikeout or strikeout_double_play.
+- Swings include foul tips and bunt attempts. automatic_ball/automatic_strike (pitch clock) and
+  pitchouts are never swings. Whiffs include foul tips (Savant convention).
+- In zone = 1-9, out = 11-14, null zone is neither. BBE = type X with measured EV.
+- Hard-hit = EV >= 95 (config). Barrel = launch_speed_angle 6.
+- Missing EV is not random: almost all are ground balls (qa_ev_tracking). Dropping them biases
+  hard-hit%/barrel% up at poorly tracked venues. Handle deliberately when modeling.
 
 ## Rules
 - All config (seasons, thresholds, seeds, paths) lives in config.yaml. No magic numbers in code.
@@ -31,6 +51,7 @@ Pipeline targets (added as built): make data | transform | fit | validate | repo
 
 ## Known v1 limitations (write up in the appendix)
 - Talent is constant within a fold's training window (random-walk talent is a v2 item).
-- AAA venue effects for hard-hit%/barrel% mix park and Hawk-Eye calibration.
+- AAA venue effects for hard-hit%/barrel% mix park and Hawk-Eye calibration, and venues differ
+  in how many (mostly weak, grounded) batted balls go untracked.
 - ABS: Triple-A used ABS from 2023-24, MLB adopted the challenge system in 2026.
 - Selection on unobserved scouting info (probed by the simulation study).

@@ -1,0 +1,65 @@
+version: 2
+
+models:
+  - name: stg_pitches
+    description: One row per pitch at both levels, typed, with every per-pitch flag.
+    columns:
+      - name: pitch_id
+        data_tests: [unique, not_null]
+      - name: game_pk
+        data_tests: [not_null]
+      - name: batter_id
+        data_tests: [not_null]
+      - name: game_date
+        data_tests: [not_null]
+      - name: level
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["mlb", "aaa"]
+      - name: zone
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14]
+                quote: false
+
+  - name: stg_games
+    columns:
+      - name: game_pk
+        data_tests: [unique, not_null]
+
+  - name: stg_players
+    columns:
+      - name: player_id
+        data_tests: [unique, not_null]
+
+  - name: int_pitches
+    columns:
+      - name: env
+        description: IL, PCL or MLB. Null means the game or its home team is missing.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["IL", "PCL", "MLB"]
+      - name: venue_id
+        data_tests: [not_null]
+
+  - name: player_season_level
+    description: Model input. Counts per (batter, season, env); never rates.
+    columns:
+      - name: psl_id
+        data_tests: [unique, not_null]
+      - name: age_mid
+        data_tests: [not_null]
+
+  - name: player_season_level_venue
+    columns:
+      - name: pslv_id
+        data_tests: [unique, not_null]
+
+  - name: cohorts
+    columns:
+      - name: cohort_id
+        data_tests: [unique, not_null]
