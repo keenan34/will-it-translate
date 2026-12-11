@@ -11,3 +11,4 @@ __pycache__/
 _site/
 dbt/target/
 dbt/logs/
+dbt/.user.yml

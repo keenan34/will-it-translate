@@ -23,3 +23,6 @@ vars:
 models:
   wit:
     +materialized: table
+
+flags:
+  send_anonymous_usage_stats: false
