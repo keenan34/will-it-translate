@@ -1,0 +1,36 @@
+# All tunable values live here. Code reads them via wit.config.load_config().
+
+seasons: [2023, 2024, 2025, 2026]
+
+paths:
+  raw: data/raw
+  warehouse: data/warehouse.duckdb
+  posteriors: data/posteriors
+  results: data/results
+
+ingest:
+  user_agent: "will-it-translate/0.1 (research project)"
+  window_days: 3            # 5 AAA days ~ 22k rows, too close to row_cap; split further if a response hits it
+  row_cap: 25000            # Savant's per-response row limit (confirm in the spike)
+  request_delay_s: 3.0      # pause between requests, be polite
+  max_retries: 5
+  timeout_s: 120
+
+thresholds:
+  min_aaa_pa: 50            # population: AAA hitter-seasons with at least this many PA
+  min_prospect_pa: 100      # Charlotte hitters included in the prospect report
+  hard_hit_ev: 95.0         # mph
+
+sampling:
+  seed: 20261211
+  chains: 4
+  tune: 1000
+  draws: 1000
+  max_rhat: 1.01
+  min_ess: 400
+
+spike:
+  start: "2025-06-03"
+  end: "2025-06-07"
+  # 2025 call-ups with AAA and MLB time, used to verify MLBAM IDs are shared across levels
+  check_players: ["Chase Meidroth", "Edgar Quero", "Kyle Teel"]

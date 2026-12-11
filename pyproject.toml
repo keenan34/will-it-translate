@@ -1,0 +1,63 @@
+[project]
+name = "wit"
+version = "0.1.0"
+description = "Bayesian hierarchical model translating Triple-A Statcast hitter rates to MLB projections"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "typer>=0.12",
+    "pydantic>=2.7",
+    "pyyaml>=6.0",
+    "httpx>=0.27",
+    "tenacity>=8.3",
+    "polars>=1.0",
+    "pyarrow>=16",
+    "duckdb>=1.0",
+    "pybaseball>=2.2.7",
+    "pymc>=5.16",
+    "arviz>=0.18",
+]
+
+[project.scripts]
+wit = "wit.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.5",
+    "mypy>=1.10",
+    "pre-commit>=3.7",
+    "types-PyYAML",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/wit"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+packages = ["wit"]
+
+[[tool.mypy.overrides]]
+module = ["pybaseball.*", "pymc.*", "pytensor.*", "arviz.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "slow: long-running tests (model fits, simulation study); excluded from PR CI",
+    "network: tests that hit external APIs; never run in CI",
+]
