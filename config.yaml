@@ -43,7 +43,8 @@ sampling:
   seed: 20261211
   chains: 4
   tune: 1000
-  draws: 1000
+  draws: 2000                   # 1000 left beta_age at bulk ESS ~330 after the ridges were fixed
+  adaptation: diag              # nutpie low_rank was tried on Day 4: 1000 divergences, R-hat 1.58
   max_rhat: 1.01
   min_ess: 400
 
@@ -76,3 +77,17 @@ simulation:
   scout_noise_sd: 0.15           # noise in the scouting signal around true talent
   test_players: 300              # small version for the slow pytest
   test_replications: 12
+
+model:
+  priors:                        # weakly informative, on the logit scale; checked by prior predictive
+    alpha_sd: 0.25               # intercept ~ N(logit(AAA league rate), alpha_sd); 0.5 failed the
+                                 #   prior check (Day 4) and the center is already the league rate
+    gamma_sd: 0.5                # level effects (PCL, MLB vs IL)
+    beta_age_sd: 0.03            # per year of age; 0.1 allowed +/-3 logit at the age extremes
+    sigma_theta: 0.5             # HalfNormal scale of player talent SD
+    sigma_eta: 0.2               # HalfNormal scale of park effect SD (per level)
+    season_sd: 0.2               # season offsets vs the window's first season
+  prior_check_draws: 500
+  prior_check_k_range: [0.05, 0.45]  # spec: simulated K% should mostly land here
+  prior_check_min_share: 0.90
+  ppc_min_trials: 50             # hitters with at least this many trials enter the PPC

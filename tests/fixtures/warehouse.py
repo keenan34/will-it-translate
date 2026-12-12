@@ -14,7 +14,7 @@ import polars as pl
 
 COUNT_KEYS = (
     "pitches", "pa", "k", "bb", "o_pitches", "o_swings", "z_swings", "z_contacts",
-    "bbe", "hard_hit", "barrels",
+    "bip", "bbe", "hard_hit", "barrels",
 )  # fmt: skip
 
 
@@ -55,19 +55,20 @@ TEMPLATES: dict[str, tuple[list[Pitch], dict[str, int]]] = {
     # Foul tip counts as a whiff (Savant convention), then a barreled home run.
     "BARREL": (
         [Pitch("foul_tip", 4), _bip(5, 105.0, 27.0, 6, "home_run")],
-        {"pitches": 2, "pa": 1, "z_swings": 2, "z_contacts": 1, "bbe": 1, "hard_hit": 1,
-         "barrels": 1},
+        {"pitches": 2, "pa": 1, "z_swings": 2, "z_contacts": 1, "bip": 1, "bbe": 1,
+         "hard_hit": 1, "barrels": 1},
     ),
     # Out-of-zone foul (chase with contact), then a soft groundout.
     "WEAK": (
         [Pitch("foul", 12), _bip(6, 80.0, 10.0, 2, "field_out")],
         {"pitches": 2, "pa": 1, "o_pitches": 1, "o_swings": 1, "z_swings": 1, "z_contacts": 1,
-         "bbe": 1},
+         "bip": 1, "bbe": 1},
     ),
     # Hard-hit ground ball that is not a barrel.
     "HARD": (
         [_bip(8, 98.0, -5.0, 3, "single")],
-        {"pitches": 1, "pa": 1, "z_swings": 1, "z_contacts": 1, "bbe": 1, "hard_hit": 1},
+        {"pitches": 1, "pa": 1, "z_swings": 1, "z_contacts": 1, "bip": 1, "bbe": 1,
+         "hard_hit": 1},
     ),
     # PA cut short by the inning ending on the bases: not a PA.
     "TRUNC": (
@@ -80,10 +81,11 @@ TEMPLATES: dict[str, tuple[list[Pitch], dict[str, int]]] = {
          Pitch("swinging_strike_blocked", 13, "strikeout")],
         {"pitches": 3, "pa": 1, "k": 1, "o_pitches": 1, "o_swings": 1},
     ),
-    # Ball in play with no exit velocity (tracking miss): a PA and a swing, but not a BBE.
+    # Ball in play with no exit velocity (tracking miss): in play, so it counts in the
+    # hard-hit/barrel denominator as weak contact, but it is not a tracked BBE.
     "NOEV": (
         [_bip(5, None, 0.0, 0, "single")],
-        {"pitches": 1, "pa": 1, "z_swings": 1, "z_contacts": 1},
+        {"pitches": 1, "pa": 1, "z_swings": 1, "z_contacts": 1, "bip": 1},
     ),
 }  # fmt: skip
 

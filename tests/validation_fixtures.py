@@ -33,7 +33,7 @@ def synthetic_rows(seed: int = 0, players: int = 600, mlb_shift: float = 0.3) ->
                 rec |= {"o_pitches": pa * 2, "o_swings": int(rng.binomial(pa * 2, 0.28))}
                 rec |= {"z_swings": pa * 2, "z_contacts": int(rng.binomial(pa * 2, 0.82))}
                 bbe = int(rng.binomial(pa, 0.65))
-                rec |= {"bbe": bbe, "hard_hit": int(rng.binomial(bbe, 0.36)),
+                rec |= {"bip": bbe, "bbe": bbe, "hard_hit": int(rng.binomial(bbe, 0.36)),
                         "barrels": int(rng.binomial(bbe, 0.07))}  # fmt: skip
                 rows.append(
                     {"batter_id": i, "season": s, "level": level, "env": env,

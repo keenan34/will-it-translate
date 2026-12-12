@@ -7,7 +7,10 @@
 --   swing    any swing, including foul tips and bunt attempts; automatic_* and pitchouts never
 --   whiff    swinging strike, blocked swinging strike, missed bunt, foul tip (Savant convention)
 --   zone     1-9 in, 11-14 out, null zone is neither
---   BBE      type X with a measured exit velocity
+--   BIP      every ball in play (type X), tracked or not: the hard-hit% / barrel% denominator.
+--            Untracked balls (~0.8% AAA, ~0.3% MLB, nearly all weak grounders) count as
+--            neither hard-hit nor barrel. Exact for barrels; a mild assumption for hard-hit.
+--   BBE      type X with a measured exit velocity (kept for reference)
 
 with raw as (
     select 'mlb' as level, * from {{ raw_parquet('mlb/*/*.parquet') }}
@@ -63,6 +66,7 @@ select
     coalesce(events in ('strikeout', 'strikeout_double_play'), false) as is_k,
     coalesce(events = 'walk', false) as is_bb,
     coalesce(events = 'intent_walk', false) as is_ibb,
+    coalesce(type = 'X', false) as is_bip,
     coalesce(type = 'X' and launch_speed is not null, false) as is_bbe,
     coalesce(type = 'X' and launch_speed >= {{ var('hard_hit_ev') }}, false) as is_hard_hit,
     coalesce(type = 'X' and launch_speed_angle = 6, false) as is_barrel

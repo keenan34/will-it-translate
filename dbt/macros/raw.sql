@@ -15,6 +15,7 @@ read_parquet('{{ var("raw_root") }}/{{ subpath }}', union_by_name = true, hive_p
     count(*) filter (where out_zone and is_swing) as o_swings,
     count(*) filter (where in_zone and is_swing) as z_swings,
     count(*) filter (where in_zone and is_swing and not is_whiff) as z_contacts,
+    count(*) filter (where is_bip) as bip,
     count(*) filter (where is_bbe) as bbe,
     count(*) filter (where is_hard_hit) as hard_hit,
     count(*) filter (where is_barrel) as barrels
