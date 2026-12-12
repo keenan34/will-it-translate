@@ -13,8 +13,22 @@ Python 3.12, uv, Polars, DuckDB, dbt-duckdb, PyMC 5 + nutpie, ArviZ, statsmodels
 uv sync | make check (lint + typecheck + fast tests, incl. dbt build on fixtures) | make doctor
 make test-slow | make test-network (real requests, never in CI) | make spike
 make data (wit ingest: resumable, skips existing partitions) | make transform (dbt build + tests)
-make report-data (data/reports/day2.md). Still to come: make fit | validate | report | all
+make report-data (data/reports/day2.md) | make validate (baselines B0-B4 on folds F1/F2)
+make sim (selection-bias simulation study). Still to come: make fit | report | all
 Don't run `transform` while `ingest` is running: both open data/warehouse.duckdb.
+
+## Validation (src/wit/validate, src/wit/models)
+- Folds: F1 trains 2023-24 and predicts MLB 2025; F2 trains 2024-25 and predicts MLB 2026
+  (narrow window = talent-drift decision). training_frame() raises on any season >= target.
+- Holdout = AAA PA in T-1 and MLB PA in T. Features only from the window; outcomes from T.
+- Every model returns draws of each hitter's rate; all scoring runs off draws. Primary
+  metric: log score per trial (mixture over draws), plus weighted RMSE and interval coverage
+  (count intervals: talent + binomial noise), also by MLB-volume tercile.
+- B0-B3 get a beta predictive with phi fit on in-window AAA t -> MLB t+1 pairs, so they are
+  judged on the projection, not on fake certainty. B4 is a Laplace-ML binomial GLMM
+  (models/glmm.py) with plug-in beta.
+- Known: B4 under-covers high-volume hitters (missing between-level talent change). That is
+  the evidence for the spec's v2 player-specific translation term.
 
 ## Data layout
 - data/raw/{mlb,aaa}/season=YYYY/{start}_{end}.parquet: raw Savant CSV, every column a string.

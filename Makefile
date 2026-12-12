@@ -1,4 +1,4 @@
-.PHONY: install lint typecheck test test-slow test-network check doctor spike data transform report-data
+.PHONY: install lint typecheck test test-slow test-network check doctor spike data transform report-data validate sim
 
 install:
 	uv sync
@@ -35,3 +35,9 @@ transform:
 
 report-data:
 	uv run wit report-data
+
+validate:
+	uv run wit validate
+
+sim:
+	uv run wit sim

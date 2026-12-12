@@ -65,6 +65,38 @@ class Sampling(BaseModel):
     min_ess: int = Field(gt=0)
 
 
+class Validation(BaseModel):
+    target_seasons: list[int]
+    train_window: int = Field(ge=1)
+    n_draws: int = Field(ge=100)
+    rate_floor: float = Field(gt=0, lt=0.5)
+    age_center: float
+    intervals: list[float]
+    b3_c_grid: list[float]
+
+    @model_validator(mode="after")
+    def _intervals(self) -> Validation:
+        if not all(0 < c < 1 for c in self.intervals):
+            raise ValueError("intervals must be coverages strictly between 0 and 1")
+        return self
+
+
+class Simulation(BaseModel):
+    n_players: int = Field(ge=50)
+    replications: int = Field(ge=1)
+    base_rate: float = Field(gt=0, lt=1)
+    sigma_talent: float = Field(gt=0)
+    gamma_mlb: float
+    aaa_pa: tuple[int, int]
+    mlb_pa: tuple[int, int]
+    callup_share: float = Field(gt=0, lt=1)
+    selection_slope: float = Field(gt=0)
+    mnar_weight: float = Field(ge=0)
+    scout_noise_sd: float = Field(gt=0)
+    test_players: int = Field(ge=50)
+    test_replications: int = Field(ge=1)
+
+
 class Spike(BaseModel):
     start: date
     end: date
@@ -85,12 +117,17 @@ class Config(BaseModel):
     thresholds: Thresholds
     quality: Quality
     sampling: Sampling
+    validation: Validation
+    simulation: Simulation
     spike: Spike
 
     @model_validator(mode="after")
     def _seasons_sorted(self) -> Config:
         if self.seasons != sorted(set(self.seasons)):
             raise ValueError("seasons must be unique and ascending")
+        for t in self.validation.target_seasons:
+            if t - self.validation.train_window < self.seasons[0] or t not in self.seasons:
+                raise ValueError(f"target season {t} lacks a full training window in seasons")
         return self
 
 
