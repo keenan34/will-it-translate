@@ -77,13 +77,43 @@ def report_data() -> None:
 
 @app.command()
 def validate() -> None:
-    """Score baselines B0-B4 on the time-ordered folds; write data/results/baselines.*."""
+    """Score B0-B4 and V1 (where fit) on the time-ordered folds; write data/results/baselines.*.
+
+    V1 is scored from saved posteriors; metrics/folds without one are skipped with a warning.
+    """
     from wit.features.build import load_player_seasons
+    from wit.models.baselines import MODELS
+    from wit.models.hierarchical import v1_projection
     from wit.validate.run import run_validation, write_results
 
     cfg = load_config()
     rows = load_player_seasons(cfg.paths.warehouse)
-    typer.echo(f"wrote {write_results(cfg, rows, run_validation(cfg, rows))}")
+    res = run_validation(cfg, rows, {**MODELS, "V1": v1_projection})
+    typer.echo(f"wrote {write_results(cfg, rows, res)}")
+
+
+@app.command()
+def fit(
+    metric: Annotated[list[str], typer.Option(help="Repeatable, e.g. --metric k_pct")],
+    fold: Annotated[str, typer.Option(help="F1, F2 or all")] = "all",
+    force: bool = False,
+) -> None:
+    """Fit Bayesian v1 per metric and fold: prior check, sampling, diagnostics gate, report."""
+    from wit.features.build import METRIC_BY_NAME, load_player_season_venues
+    from wit.models.fit import fit_v1
+    from wit.models.hierarchical import posterior_path
+    from wit.validate.splits import folds
+
+    cfg = load_config()
+    rows = load_player_season_venues(cfg.paths.warehouse)
+    chosen = [f for f in folds(cfg) if fold in ("all", f.name)]
+    for name in metric:
+        m = METRIC_BY_NAME[name]
+        for f in chosen:
+            if posterior_path(cfg, m, f.name).exists() and not force:
+                typer.echo(f"{name} {f.name}: posterior exists, skipping (use --force)")
+                continue
+            typer.echo(f"wrote {fit_v1(cfg, rows, m, f)}")
 
 
 @app.command()

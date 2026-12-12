@@ -5,6 +5,7 @@ where k > pa
     or bb > pa
     or o_swings > o_pitches
     or z_contacts > z_swings
-    or hard_hit > bbe
-    or barrels > bbe
+    or hard_hit > bip
+    or barrels > bip
+    or bbe > bip
     or pa > pitches

@@ -17,6 +17,9 @@ dependencies = [
     "pymc>=5.16",
     "arviz>=0.18",
     "dbt-duckdb>=1.9",
+    "nutpie>=0.13",
+    "h5netcdf>=1.8.3",
+    "h5py>=3.16.0",
 ]
 
 [project.scripts]
@@ -53,7 +56,7 @@ mypy_path = "src"
 packages = ["wit"]
 
 [[tool.mypy.overrides]]
-module = ["pybaseball.*", "pymc.*", "pytensor.*", "arviz.*"]
+module = ["pybaseball.*", "pymc.*", "pytensor.*", "arviz.*", "nutpie.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

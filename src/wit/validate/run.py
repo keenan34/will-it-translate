@@ -12,7 +12,7 @@ from scipy.special import expit, logit
 
 from wit.config import Config
 from wit.features.build import METRICS, league_rate
-from wit.models.baselines import MODELS, Context, Model
+from wit.models.baselines import MODELS, Context, Model, ModelUnavailable
 from wit.validate.calibration import calibration_table
 from wit.validate.metrics import interval_coverage, log_score_per_trial, weighted_rmse
 from wit.validate.splits import bridge_pairs, folds, holdout_set, training_frame
@@ -49,7 +49,11 @@ def run_validation(
             k, n = hold.outcomes[m.num].to_numpy()[mask], n_all[mask]
             for ki, (name, model) in enumerate(models.items()):
                 rng = np.random.default_rng([cfg.sampling.seed, fi, mi, ki])
-                pred = model(ctx, m, rng)
+                try:
+                    pred = model(ctx, m, rng)
+                except ModelUnavailable as e:
+                    log.warning("%s %s %s skipped: %s", fold.name, m.name, name, e)
+                    continue
                 draws = pred.draws[mask]
                 row = {
                     "fold": fold.name, "metric": m.name, "model": name,
@@ -103,17 +107,23 @@ def _md(df: pl.DataFrame) -> str:
 
 
 def _wide_bold_best(df: pl.DataFrame, value: str, higher_better: bool) -> pl.DataFrame:
-    """metric x model table of `value` averaged over folds, best per row in bold."""
+    """metric x model table of `value` averaged over folds, best per row in bold.
+
+    A model not yet scored on a metric (e.g. V1 before its fits) shows a dash.
+    """
     avg = df.group_by("metric", "model").agg(pl.col(value).mean()).sort("metric", "model")
     wide = avg.pivot(on="model", index="metric", values=value)
     model_cols = [c for c in wide.columns if c != "metric"]
     out = []
     for r in wide.iter_rows(named=True):
-        vals = {c: r[c] for c in model_cols}
+        vals = {c: r[c] for c in model_cols if r[c] is not None}
         best = (max if higher_better else min)(vals, key=lambda c: vals[c])
         out.append(
             {"metric": r["metric"]}
-            | {c: (f"**{v:.2f}**" if c == best else f"{v:.2f}") for c, v in vals.items()}
+            | {
+                c: "-" if r[c] is None else (f"**{r[c]:.2f}**" if c == best else f"{r[c]:.2f}")
+                for c in model_cols
+            }
         )
     order = {m.name: i for i, m in enumerate(METRICS)}
     return pl.DataFrame(out).sort(pl.col("metric").replace_strict(order))

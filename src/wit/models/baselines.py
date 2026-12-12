@@ -48,6 +48,10 @@ class Prediction:
 Model = Callable[[Context, Metric, np.random.Generator], Prediction]
 
 
+class ModelUnavailable(Exception):
+    """A model cannot score this fold/metric yet (e.g. its posterior was never fit)."""
+
+
 # --- fitting helpers ---
 
 

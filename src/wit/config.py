@@ -61,6 +61,7 @@ class Sampling(BaseModel):
     chains: int = Field(ge=1)
     tune: int = Field(gt=0)
     draws: int = Field(gt=0)
+    adaptation: Literal["diag", "low_rank"] = "diag"
     max_rhat: float = Field(gt=1.0)
     min_ess: int = Field(gt=0)
 
@@ -97,6 +98,23 @@ class Simulation(BaseModel):
     test_replications: int = Field(ge=1)
 
 
+class Priors(BaseModel):
+    alpha_sd: float = Field(gt=0)
+    gamma_sd: float = Field(gt=0)
+    beta_age_sd: float = Field(gt=0)
+    sigma_theta: float = Field(gt=0)
+    sigma_eta: float = Field(gt=0)
+    season_sd: float = Field(gt=0)
+
+
+class ModelCfg(BaseModel):
+    priors: Priors
+    prior_check_draws: int = Field(ge=50)
+    prior_check_k_range: tuple[float, float]
+    prior_check_min_share: float = Field(gt=0, le=1)
+    ppc_min_trials: int = Field(ge=1)
+
+
 class Spike(BaseModel):
     start: date
     end: date
@@ -119,6 +137,7 @@ class Config(BaseModel):
     sampling: Sampling
     validation: Validation
     simulation: Simulation
+    model: ModelCfg
     spike: Spike
 
     @model_validator(mode="after")

@@ -7,15 +7,29 @@ Develop in WSL2 Ubuntu, repo at ~/will-it-translate (Linux filesystem, not /mnt/
 PyTensor needs gcc for fast sampling: `make doctor` must report a compiler.
 
 ## Stack
-Python 3.12, uv, Polars, DuckDB, dbt-duckdb, PyMC 5 + nutpie, ArviZ, statsmodels, Typer, pytest, ruff, mypy, Quarto.
+Python 3.12, uv, Polars, DuckDB, dbt-duckdb, PyMC 6 + nutpie, ArviZ 1.x (DataTree), Typer,
+pytest, ruff, mypy, Quarto.
 
 ## Commands
 uv sync | make check (lint + typecheck + fast tests, incl. dbt build on fixtures) | make doctor
 make test-slow | make test-network (real requests, never in CI) | make spike
 make data (wit ingest: resumable, skips existing partitions) | make transform (dbt build + tests)
 make report-data (data/reports/day2.md) | make validate (baselines B0-B4 on folds F1/F2)
-make sim (selection-bias simulation study). Still to come: make fit | report | all
+make sim (selection-bias simulation study) | make fit (Bayesian v1, all metrics, both folds;
+wit fit --metric k_pct [--fold F1] [--force]). Still to come: make report | all
 Don't run `transform` while `ingest` is running: both open data/warehouse.duckdb.
+Fits take ~1 min each. Run long jobs detached (setsid nohup) and poll: WSL sessions can drop.
+
+## Bayesian v1 (src/wit/models/hierarchical.py, fit.py, checks.py)
+- Venue-grain binomial: alpha + theta[hitter] + gamma[IL/PCL/MLB] + eta[park] + tau[season]
+  + beta_age * hitter's mean age. Every structural choice below was forced by a failed check;
+  the reasons are in the module docstring. Do not undo them without re-running the gate.
+- Sum-to-zero / projections remove ridges: talent is projected to sum to zero and be
+  uncorrelated with age; parks are ZeroSumNormal within each env; seasons are ZeroSumNormal.
+- No within-hitter aging: a two-season window cannot separate aging from league drift (APC).
+- Gate: prior predictive (K% >= 90% of rates in 5-45%), then R-hat/ESS/divergences on every
+  sampled parameter. A failed fit is saved as *.failed.nc and never used by validation.
+- nutpie low_rank adaptation was tried and diverged badly; keep diag.
 
 ## Validation (src/wit/validate, src/wit/models)
 - Folds: F1 trains 2023-24 and predicts MLB 2025; F2 trains 2024-25 and predicts MLB 2026
@@ -44,8 +58,9 @@ Don't run `transform` while `ingest` is running: both open data/warehouse.duckdb
   pitchouts are never swings. Whiffs include foul tips (Savant convention).
 - In zone = 1-9, out = 11-14, null zone is neither. BBE = type X with measured EV.
 - Hard-hit = EV >= 95 (config). Barrel = launch_speed_angle 6.
-- Missing EV is not random: almost all are ground balls (qa_ev_tracking). Dropping them biases
-  hard-hit%/barrel% up at poorly tracked venues. Handle deliberately when modeling.
+- Missing EV is not random: almost all are ground balls (qa_ev_tracking). Keenan's decision
+  (Day 4): hard-hit% and barrel% use every ball in play (`bip`) as the denominator, so
+  untracked balls count as weak contact. Exact for barrels, a mild assumption for hard-hit.
 
 ## Rules
 - All config (seasons, thresholds, seeds, paths) lives in config.yaml. No magic numbers in code.
@@ -65,6 +80,8 @@ Don't run `transform` while `ingest` is running: both open data/warehouse.duckdb
 
 ## Known v1 limitations (write up in the appendix)
 - Talent is constant within a fold's training window (random-walk talent is a v2 item).
+- No explicit aging in projections (APC confounding in a two-season window).
+- v1 under-covers high-volume hitters, like B4: the case for v2's player-specific translation.
 - AAA venue effects for hard-hit%/barrel% mix park and Hawk-Eye calibration, and venues differ
   in how many (mostly weak, grounded) batted balls go untracked.
 - ABS: Triple-A used ABS from 2023-24, MLB adopted the challenge system in 2026.

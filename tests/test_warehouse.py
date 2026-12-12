@@ -94,10 +94,10 @@ def test_coverage_ignores_postponed_games(q: Query) -> None:
 def test_venue_split_sums_to_player_season(q: Query) -> None:
     sql = """
         select count(*) from (
-            select batter_id, season, env, sum(pa) as pa, sum(bbe) as bbe
+            select batter_id, season, env, sum(pa) as pa, sum(bip) as bip
             from player_season_level_venue group by all
         ) v join player_season_level p using (batter_id, season, env)
-        where v.pa != p.pa or v.bbe != p.bbe
+        where v.pa != p.pa or v.bip != p.bip
     """
     assert q(sql) == [(0,)]
 

@@ -22,8 +22,9 @@ METRICS: tuple[Metric, ...] = (
     Metric("bb_pct", "bb", "pa", "uBB%"),
     Metric("chase", "o_swings", "o_pitches", "Chase%"),
     Metric("z_contact", "z_contacts", "z_swings", "Zone contact%"),
-    Metric("hard_hit", "hard_hit", "bbe", "Hard-hit%"),
-    Metric("barrel", "barrels", "bbe", "Barrel%"),
+    # Denominator is every ball in play: untracked balls count as weak contact (see stg_pitches).
+    Metric("hard_hit", "hard_hit", "bip", "Hard-hit%"),
+    Metric("barrel", "barrels", "bip", "Barrel%"),
 )
 METRIC_BY_NAME = {m.name: m for m in METRICS}
 
@@ -36,6 +37,24 @@ def load_player_seasons(warehouse: Path) -> pl.DataFrame:
     with duckdb.connect(str(warehouse), read_only=True) as con:
         df: pl.DataFrame = con.sql(f"select {cols} from player_season_level").pl()
     return df
+
+
+def load_player_season_venues(warehouse: Path) -> pl.DataFrame:
+    """One row per (batter, season, env, venue) with counts and the hitter's season age.
+
+    The Bayesian model fits at this grain so park effects are estimated from where each
+    plate appearance actually happened.
+    """
+    counts = ", ".join(f"v.{c}" for c in COUNT_COLUMNS)
+    sql = f"""
+        select v.batter_id, v.season, v.level, v.env, v.venue_id, v.venue_name, p.age_mid,
+               {counts}
+        from player_season_level_venue as v
+        join player_season_level as p using (batter_id, season, env)
+    """
+    with duckdb.connect(str(warehouse), read_only=True) as con:
+        venue_rows: pl.DataFrame = con.sql(sql).pl()
+    return venue_rows
 
 
 def by_level(rows: pl.DataFrame, level: str) -> pl.DataFrame:
