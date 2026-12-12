@@ -16,6 +16,7 @@ dependencies = [
     "pybaseball>=2.2.7",
     "pymc>=5.16",
     "arviz>=0.18",
+    "dbt-duckdb>=1.9",
 ]
 
 [project.scripts]

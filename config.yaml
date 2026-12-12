@@ -7,11 +7,20 @@ paths:
   warehouse: data/warehouse.duckdb
   posteriors: data/posteriors
   results: data/results
+  reports: data/reports
+  dbt_project: dbt
+
+sources:
+  savant_csv:
+    mlb: https://baseballsavant.mlb.com/statcast_search/csv
+    aaa: https://baseballsavant.mlb.com/statcast-search-minors/csv
+  statsapi: https://statsapi.mlb.com/api/v1
+  sport_ids: {mlb: 1, aaa: 11}
 
 ingest:
   user_agent: "will-it-translate/0.1 (research project)"
   window_days: 3            # 5 AAA days ~ 22k rows, too close to row_cap; split further if a response hits it
-  row_cap: 25000            # Savant's per-response row limit (confirm in the spike)
+  row_cap: 25000            # Savant truncates responses here (confirmed 2026-12-11: 7 AAA days returned exactly 25,000)
   request_delay_s: 3.0      # pause between requests, be polite
   max_retries: 5
   timeout_s: 120
@@ -20,6 +29,15 @@ thresholds:
   min_aaa_pa: 50            # population: AAA hitter-seasons with at least this many PA
   min_prospect_pa: 100      # Charlotte hitters included in the prospect report
   hard_hit_ev: 95.0         # mph
+  age_reference_mmdd: "07-01"  # age is measured at this date of each season (midpoint)
+
+quality:
+  reconcile_tolerance_pts: 0.5  # mart K% / uBB% vs official MLB Stats API totals
+  min_game_coverage: 0.95       # share of final scheduled games present in Savant
+  null_ev_share_warn: 0.05      # per venue-season share of batted balls with no exit velocity: warn
+  null_ev_share_error: 0.25     # ...and fail (a tracking outage, not routine misses)
+  max_season_drop: 0.20         # fail if a season has 20%+ fewer pitches than the median season
+  min_bbe_for_ev_check: 50      # skip the null-EV check for venue-seasons with fewer batted balls
 
 sampling:
   seed: 20261211

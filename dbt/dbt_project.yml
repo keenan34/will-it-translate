@@ -1,0 +1,28 @@
+name: wit
+version: "0.1.0"
+config-version: 2
+profile: wit
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+# Every var is supplied by `wit transform` from config.yaml; these defaults only exist so
+# `dbt parse` works standalone. Do not tune values here.
+vars:
+  raw_root: ../data/raw
+  hard_hit_ev: 95.0
+  age_reference_mmdd: "07-01"
+  reconcile_tolerance_pts: 0.5
+  min_game_coverage: 0.95
+  null_ev_share_warn: 0.05
+  null_ev_share_error: 0.25
+  max_season_drop: 0.20
+  min_bbe_for_ev_check: 50
+
+models:
+  wit:
+    +materialized: table
+
+flags:
+  send_anonymous_usage_stats: false
