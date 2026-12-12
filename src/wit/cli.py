@@ -76,6 +76,30 @@ def report_data() -> None:
 
 
 @app.command()
+def validate() -> None:
+    """Score baselines B0-B4 on the time-ordered folds; write data/results/baselines.*."""
+    from wit.features.build import load_player_seasons
+    from wit.validate.run import run_validation, write_results
+
+    cfg = load_config()
+    rows = load_player_seasons(cfg.paths.warehouse)
+    typer.echo(f"wrote {write_results(cfg, rows, run_validation(cfg, rows))}")
+
+
+@app.command()
+def sim(
+    replications: Annotated[int | None, typer.Option(help="Default: config")] = None,
+) -> None:
+    """Run the selection-bias simulation study; write data/results/sim_study.*."""
+    from wit.sim.study import run_study, write_study
+
+    cfg = load_config()
+    s = cfg.simulation
+    draws = run_study(s, s.n_players, replications or s.replications, cfg.sampling.seed)
+    typer.echo(f"wrote {write_study(cfg, draws)}")
+
+
+@app.command()
 def doctor() -> None:
     """Check that PyTensor found a C compiler. Without one, PyMC sampling is very slow."""
     import pytensor
