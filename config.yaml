@@ -43,7 +43,7 @@ sampling:
   seed: 20261211
   chains: 4
   tune: 1000
-  draws: 2000                   # 1000 left beta_age at bulk ESS ~330 after the ridges were fixed
+  draws: 3000                   # 1000: ESS ~330 (Day 4); 2000: barrel F1 R-hat 1.0117 (chains agreed)
   adaptation: diag              # nutpie low_rank was tried on Day 4: 1000 divergences, R-hat 1.58
   max_rhat: 1.01
   min_ess: 400

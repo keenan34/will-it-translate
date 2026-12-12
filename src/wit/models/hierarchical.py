@@ -6,9 +6,11 @@ For hitter i, season s, run environment l (IL, PCL, MLB) and park v, with k succ
     logit(p) = alpha + theta_i + gamma_l + eta_v + tau_s + beta_age * (mean_age_i - mean age)
 
 - theta_i: the hitter's latent talent, shared across levels. This is what makes it a
-  translation model: AAA and MLB rows inform the same theta. Talents sum to zero, so alpha is
-  the average hitter; otherwise alpha and the mean of ~1,400 thetas trade off freely (Day 4:
-  correlation -0.77, ESS 289). With that many hitters the (n-1)/n change to the prior is nil.
+  translation model: AAA and MLB rows inform the same theta. Talent is defined net of the
+  population-level terms: the thetas are projected to sum to zero and to be uncorrelated with
+  centered age. Otherwise alpha and the thetas' mean trade off freely (Day 4: correlation
+  -0.77, ESS 289), and so do beta_age and the thetas' age trend (chase: correlation -0.89,
+  R-hat 1.014). With ~1,400 hitters, removing two directions barely changes the prior.
 - gamma_l: run environment, IL fixed at 0. gamma_MLB is the headline translation number.
 - eta_v: park effect, indexed by venue x env (two parks hosted both AAA and MLB), partial-pooled
   with a separate SD per level and constrained to sum to zero within each env. So each park is
@@ -144,7 +146,13 @@ def build_v1(d: ModelData, priors: Priors) -> pm.Model:
         beta_age = pm.Normal("beta_age", 0.0, priors.beta_age_sd)
 
         sigma_theta = pm.HalfNormal("sigma_theta", priors.sigma_theta)
-        z_theta = pm.ZeroSumNormal("z_theta", sigma=1.0, dims="player")
+        # Project out the intercept and age directions: z = z_raw - X (X'X)^-1 X' z_raw.
+        X = np.column_stack([np.ones(len(d.players)), d.player_age_c])
+        if np.allclose(d.player_age_c, 0):
+            X = X[:, :1]
+        A = np.linalg.solve(X.T @ X, X.T)  # small (k x players)
+        z_raw = pm.Normal("z_theta_raw", 0.0, 1.0, dims="player")
+        z_theta = pm.Deterministic("z_theta", z_raw - pt.dot(X, pt.dot(A, z_raw)), dims="player")  # type: ignore[no-untyped-call]
         sigma_eta = pm.HalfNormal("sigma_eta", priors.sigma_eta, dims="level")
         blocks = []
         for e, env in enumerate(ENVS):

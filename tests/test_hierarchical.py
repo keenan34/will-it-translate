@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import polars as pl
+import pymc as pm
 import pytest
 import xarray as xr
 from scipy.special import expit, logit
@@ -72,13 +73,21 @@ def test_model_builds_with_expected_coords(tmp_path: Path) -> None:
     assert {
         "alpha",
         "gamma",
-        "z_theta",
+        "z_theta_raw",
         "z_eta_IL",
         "z_eta_MLB",
         "tau",
         "beta_age",
         "sigma_eta",
     } <= names
+
+
+def test_talent_is_net_of_mean_and_age(tmp_path: Path) -> None:
+    d = model_data(venue_rows(), K)
+    model = build_v1(d, config_for(tmp_path).model.priors)
+    z = pm.draw(model["z_theta"], draws=20, random_seed=1)
+    assert np.allclose(z.sum(axis=1), 0, atol=1e-8)
+    assert np.allclose(z @ d.player_age_c, 0, atol=1e-6)
 
 
 CLEAN = Diagnostics(1.004, 900, 850, 0, "alpha")
