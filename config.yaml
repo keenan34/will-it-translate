@@ -86,8 +86,13 @@ model:
     beta_age_sd: 0.03            # per year of age; 0.1 allowed +/-3 logit at the age extremes
     sigma_theta: 0.5             # HalfNormal scale of player talent SD
     sigma_eta: 0.2               # HalfNormal scale of park effect SD (per level)
-    season_sd: 0.2               # season offsets vs the window's first season
+    season_sd: 0.2               # season effects (sum to zero across the window)
+    sigma_zeta: 0.2              # v2: SD of hitter-specific translation (logit)
+    sigma_omega: 0.15            # v2d: SD of season-to-season talent change (logit)
   prior_check_draws: 500
   prior_check_k_range: [0.05, 0.45]  # spec: simulated K% should mostly land here
   prior_check_min_share: 0.90
   ppc_min_trials: 50             # hitters with at least this many trials enter the PPC
+
+reliability:
+  min_half_trials: 50            # both halves of a hitter-season need this many trials

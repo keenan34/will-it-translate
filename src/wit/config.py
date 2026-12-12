@@ -105,6 +105,8 @@ class Priors(BaseModel):
     sigma_theta: float = Field(gt=0)
     sigma_eta: float = Field(gt=0)
     season_sd: float = Field(gt=0)
+    sigma_zeta: float = Field(gt=0)
+    sigma_omega: float = Field(gt=0)
 
 
 class ModelCfg(BaseModel):
@@ -113,6 +115,10 @@ class ModelCfg(BaseModel):
     prior_check_k_range: tuple[float, float]
     prior_check_min_share: float = Field(gt=0, le=1)
     ppc_min_trials: int = Field(ge=1)
+
+
+class Reliability(BaseModel):
+    min_half_trials: int = Field(ge=1)
 
 
 class Spike(BaseModel):
@@ -138,6 +144,7 @@ class Config(BaseModel):
     validation: Validation
     simulation: Simulation
     model: ModelCfg
+    reliability: Reliability
     spike: Spike
 
     @model_validator(mode="after")

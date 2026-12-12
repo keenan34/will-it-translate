@@ -83,24 +83,62 @@ def validate() -> None:
     """
     from wit.features.build import load_player_seasons
     from wit.models.baselines import MODELS
-    from wit.models.hierarchical import v1_projection
+    from wit.models.hierarchical import projection
     from wit.validate.run import run_validation, write_results
 
     cfg = load_config()
     rows = load_player_seasons(cfg.paths.warehouse)
-    res = run_validation(cfg, rows, {**MODELS, "V1": v1_projection})
+    bayes = {"V1": projection("v1"), "V2": projection("v2"), "V2d": projection("v2d")}
+    res = run_validation(cfg, rows, {**MODELS, **bayes})
     typer.echo(f"wrote {write_results(cfg, rows, res)}")
+
+
+@app.command()
+def reliability() -> None:
+    """Split-half reliability and stabilization points; cross-checked against v1's talent SD."""
+    from wit.features.build import METRICS
+    from wit.models.hierarchical import load, posterior_path
+    from wit.validate.reliability import load_halves, reliability_table
+    from wit.validate.splits import folds
+
+    cfg = load_config()
+    last = folds(cfg)[-1].name  # the most recent fold's posterior
+    sigma = {}
+    for m in METRICS:
+        path = posterior_path(cfg, m, last, "v1")
+        if path.exists():
+            sigma[m.name] = float(load(path)["posterior"]["sigma_theta"].median())
+    table = reliability_table(cfg, load_halves(cfg.paths.warehouse), sigma)
+    lines = [
+        "# Reliability: how fast does each skill stabilize?",
+        "",
+        "Split-half (whole games by game_pk parity), pooled over 2023-2026 hitter-seasons with "
+        f"at least {cfg.reliability.min_half_trials} trials in each half. r_full_season is the "
+        "Spearman-Brown step-up. stabilize_trials is where reliability reaches 0.5; "
+        "stabilize_pa converts it to plate appearances. model_stabilize_trials is what v1's "
+        f"talent SD ({last}) implies: 1 / (sigma_theta^2 p (1 - p)).",
+        "",
+        "| " + " | ".join(table.columns) + " |",
+        "| " + " | ".join("---" for _ in table.columns) + " |",
+        *["| " + " | ".join(str(v) for v in r) + " |" for r in table.iter_rows()],
+        "",
+    ]
+    out = cfg.paths.results / "reliability.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(lines))
+    typer.echo(f"wrote {out}")
 
 
 @app.command()
 def fit(
     metric: Annotated[list[str], typer.Option(help="Repeatable, e.g. --metric k_pct")],
     fold: Annotated[str, typer.Option(help="F1, F2 or all")] = "all",
+    version: Annotated[str, typer.Option(help="v1, v2 or v2d")] = "v1",
     force: bool = False,
 ) -> None:
-    """Fit Bayesian v1 per metric and fold: prior check, sampling, diagnostics gate, report."""
+    """Fit a Bayesian version per metric and fold: prior check, sampling, gate, report."""
     from wit.features.build import METRIC_BY_NAME, load_player_season_venues
-    from wit.models.fit import fit_v1
+    from wit.models.fit import fit_model
     from wit.models.hierarchical import posterior_path
     from wit.validate.splits import folds
 
@@ -110,10 +148,10 @@ def fit(
     for name in metric:
         m = METRIC_BY_NAME[name]
         for f in chosen:
-            if posterior_path(cfg, m, f.name).exists() and not force:
-                typer.echo(f"{name} {f.name}: posterior exists, skipping (use --force)")
+            if posterior_path(cfg, m, f.name, version).exists() and not force:
+                typer.echo(f"{version} {name} {f.name}: posterior exists, skipping (--force)")
                 continue
-            typer.echo(f"wrote {fit_v1(cfg, rows, m, f)}")
+            typer.echo(f"wrote {fit_model(cfg, rows, m, f, version)}")
 
 
 @app.command()

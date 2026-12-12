@@ -16,6 +16,11 @@ QUANTILES = (0.01, 0.05, 0.5, 0.95, 0.99)
 PPC_QUANTILES = (0.1, 0.5, 0.9)
 
 
+def _pad(x: np.ndarray) -> np.ndarray:
+    """Append a zero column so index -1 means "no term" (matches the model's padding)."""
+    return np.concatenate([x, np.zeros((x.shape[0], 1))], axis=1)
+
+
 def _rows_logit(p: dict[str, np.ndarray], d: ModelData) -> np.ndarray:
     """logit(p) for every data row under each draw. Arrays have draws on axis 0."""
     gamma_full = np.concatenate([np.zeros((p["alpha"].shape[0], 1)), p["gamma"]], axis=1)
@@ -27,10 +32,15 @@ def _rows_logit(p: dict[str, np.ndarray], d: ModelData) -> np.ndarray:
         + p["tau"][:, d.season_idx]
         + p["beta_age"][:, None] * d.player_age_c[d.player_idx]
     )
+    if "zeta" in p:
+        out = out + _pad(p["zeta"])[:, d.row_zeta]
+    if "delta" in p:
+        out = out + _pad(p["delta"])[:, d.row_delta] * d.row_delta_sign
     return out
 
 
 VARS = ("alpha", "gamma", "beta_age", "sigma_theta", "z_theta", "eta", "tau")
+OPTIONAL = ("zeta", "delta")
 
 
 def _draws(group: xr.Dataset, n: int | None = None) -> dict[str, np.ndarray]:
@@ -39,17 +49,19 @@ def _draws(group: xr.Dataset, n: int | None = None) -> dict[str, np.ndarray]:
     if n is not None and stacked.sizes["sample"] > n:
         keep = np.linspace(0, stacked.sizes["sample"] - 1, n).round().astype(int)
         stacked = stacked.isel(sample=keep)
-    return {v: np.moveaxis(stacked[v].to_numpy(), -1, 0) for v in VARS}
+    names = [*VARS, *[v for v in OPTIONAL if v in stacked]]
+    return {v: np.moveaxis(stacked[v].to_numpy(), -1, 0) for v in names}
 
 
 def prior_check(
     model: pm.Model, d: ModelData, metric: Metric, cfg: Config
 ) -> dict[str, float | bool]:
     """Rates implied by the priors alone, at every observed row. Do they look like baseball?"""
+    present = [v for v in OPTIONAL if v in model.named_vars]
     prior = pm.sample_prior_predictive(
         draws=cfg.model.prior_check_draws,
         model=model,
-        var_names=list(VARS),
+        var_names=[*VARS, *present],
         random_seed=cfg.sampling.seed,
     )
     rates = expit(_rows_logit(_draws(prior["prior"].to_dataset()), d)).ravel()
@@ -94,6 +106,27 @@ def posterior_predictive_check(
                 {"level": name, "quantile": q, "hitters": int(sel.sum()),
                  "observed": round(o, 4), "replicated": round(float(rq.mean()), 4),
                  "rep_90_lo": round(lo, 4), "rep_90_hi": round(hi, 4), "inside": lo <= o <= hi}
+            )  # fmt: skip
+    return pl.DataFrame(rows)
+
+
+def variance_components(idata: xr.DataTree) -> pl.DataFrame:
+    """SDs on the logit scale: talent, and (v2/v2d) translation and season-to-season change.
+
+    sigma_zeta answers "how much do hitters differ in how they translate?".
+    """
+    post = idata["posterior"].to_dataset()
+    rows = []
+    for name, label in (
+        ("sigma_theta", "talent between hitters"),
+        ("sigma_zeta", "hitter-specific translation"),
+        ("sigma_omega", "season-to-season talent change"),
+    ):
+        if name in post:
+            x = post[name].to_numpy().ravel()
+            rows.append(
+                {"sd": name, "meaning": label, "median": round(float(np.median(x)), 3),
+                 "80%": f"[{np.quantile(x, 0.1):.3f}, {np.quantile(x, 0.9):.3f}]"}
             )  # fmt: skip
     return pl.DataFrame(rows)
 
