@@ -37,6 +37,12 @@ def folds(cfg: Config) -> list[Fold]:
     ]
 
 
+def production_fold(cfg: Config) -> Fold:
+    """The final fit: the same window length as validation, ending at the last season."""
+    t = cfg.production.target_season
+    return Fold(cfg.production.name, t, tuple(range(t - cfg.validation.train_window, t)))
+
+
 def training_frame(rows: pl.DataFrame, fold: Fold) -> pl.DataFrame:
     """Rows inside the fold's training window. Refuses to return anything from season >= T."""
     train = rows.filter(pl.col("season").is_in(fold.train_seasons))

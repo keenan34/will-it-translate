@@ -1,4 +1,4 @@
-.PHONY: install lint typecheck test test-slow test-network check doctor spike data transform report-data validate sim fit reliability
+.PHONY: install lint typecheck test test-slow test-network check doctor spike data transform report-data validate sim fit reliability project charts
 
 install:
 	uv sync
@@ -47,3 +47,9 @@ fit:
 
 reliability:
 	uv run wit reliability
+
+project:
+	uv run wit project
+
+charts:
+	uv run wit charts

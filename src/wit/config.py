@@ -126,6 +126,12 @@ class Reliability(BaseModel):
     min_half_trials: int = Field(ge=1)
 
 
+class Production(BaseModel):
+    name: str
+    target_season: int
+    version: str
+
+
 class Spike(BaseModel):
     start: date
     end: date
@@ -150,6 +156,7 @@ class Config(BaseModel):
     simulation: Simulation
     model: ModelCfg
     reliability: Reliability
+    production: Production
     spike: Spike
 
     @model_validator(mode="after")
