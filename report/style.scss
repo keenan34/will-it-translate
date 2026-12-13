@@ -1,0 +1,15 @@
+/*-- scss:defaults --*/
+$font-family-sans-serif: system-ui, -apple-system, "Segoe UI", sans-serif;
+$headings-font-weight: 600;
+$font-size-base: 1.05rem;
+$line-height-base: 1.6;
+$link-decoration: underline;
+
+/*-- scss:rules --*/
+.quarto-title h1.title { font-size: 2rem; letter-spacing: 0; }
+main h2 { margin-top: 2.25rem; font-size: 1.45rem; }
+main h3 { margin-top: 1.5rem; font-size: 1.15rem; }
+main p, main li { max-width: 44rem; }
+figure img, p > img { max-width: 100%; height: auto; }
+table { font-variant-numeric: tabular-nums; font-size: 0.92rem; }
+.back-link { font-size: 0.95rem; margin-bottom: 1.5rem; }

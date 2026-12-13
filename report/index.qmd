@@ -1,0 +1,190 @@
+---
+title: "Will it translate?"
+subtitle: "How Triple-A hitting skills carry over to the major leagues, and what that means for Charlotte's hitters in 2027"
+author: "Keenan Jajeh"
+date: "2026-12-12"
+date-format: "MMMM D, YYYY"
+---
+
+<!-- DRAFT: written with Claude Code. Keenan reads and rewrites this in his own voice before it is published. -->
+
+[← keenanjajeh.com](/){.back-link}
+
+When a hitter tears up Triple-A, the question a front office actually has to answer is not "how good was he in Charlotte?" It is "what will he do in Chicago?" Some skills survive the jump almost untouched. Others take a real hit. And a 120-plate-appearance hot streak says less than it looks like it says.
+
+I built a model that answers that question skill by skill, with an honest range around every number, and tested it the way a team would use it: train on the past, then check the projections against what hitters actually did the next season in the majors. Then I used it to project every 2026 Charlotte Knights hitter for 2027 and locked those projections in publicly before the season.
+
+## The short answer
+
+**Plate discipline takes the hit. Contact quality carries over.**
+
+![](../docs/figures/translation.png){.light-content fig-alt="Dot plot of the change from Triple-A to MLB for six skills: strikeout rate up about 2.7 points, walk rate down about 3.2, chase rate up about 2.5, zone contact down about 0.7, hard-hit rate and barrel rate essentially unchanged."}
+![](../docs/figures/translation-dark.png){.dark-content fig-alt="Dot plot of the change from Triple-A to MLB for six skills: strikeout rate up about 2.7 points, walk rate down about 3.2, chase rate up about 2.5, zone contact down about 0.7, hard-hit rate and barrel rate essentially unchanged."}
+
+For an average International League hitter moving to the majors, the model estimates:
+
+- **Strikeouts go up about 2.7 percentage points** and **walks go down about 3.2.** Big-league pitchers throw more strikes when they need to and finish at-bats.
+- **Chasing pitches outside the zone goes up about 2.5 points** in the latest window, and that penalty has grown every season I measured (more on that below).
+- **Making contact on pitches in the zone dips slightly**, by under a point.
+- **How hard a hitter hits the ball barely changes.** Hard-hit rate and barrel rate move by a few tenths of a point, inside the noise.
+
+The practical reading: a Triple-A hitter's walk and strikeout rates need a real discount, and his chase rate needs one too. But if he barrels the ball in Charlotte, he will barrel it in Chicago.
+
+Two things the model does that a simple "Triple-A numbers times a translation factor" approach doesn't:
+
+1. **It separates skill from sample size.** A hitter with 100 plate appearances and a gaudy line gets pulled toward the average much harder than one with 500. How much? It depends on the skill. Chase rate tells you who a hitter is after about 50 plate appearances; walk rate takes about 170.
+2. **It separates skill from the ballpark.** Every Triple-A and MLB park gets its own effect. For example, Charlotte's Truist Field plays as an average park for hard contact, so Knights hitters' numbers need no discount there. The spread across Triple-A parks is about 6.5 points of hard-hit rate from the most to least favorable.
+
+## How do I know it works?
+
+A projection is only useful if it is right *and* honest about how sure it is. So every model was graded on hitters it had never seen: trained only on seasons before the one being predicted, then scored on what those hitters actually did in MLB the next year. That is two full test seasons, 2025 and 2026, with roughly 400 hitters each who went from Triple-A to the majors.
+
+The final model beat every comparison on every one of the six skills. The comparisons included a simple league average, the raw Triple-A line, a Marcel-style projection (the standard public method) and a carefully built conventional statistical model.
+
+It also got the uncertainty right, which most projections don't. When the model says "80% of the time his strikeout rate will land in this range", it lands there 82% of the time. Getting there took one extra idea that turned out to matter a lot:
+
+![](../docs/figures/coverage_by_volume.png){.light-content fig-alt="Line chart of how often hitters' MLB rates fell inside their 80% ranges, by playing time. The first Bayesian model drops to 63% for everyday players; the production model stays near 77 to 86%."}
+![](../docs/figures/coverage_by_volume-dark.png){.dark-content fig-alt="Line chart of how often hitters' MLB rates fell inside their 80% ranges, by playing time. The first Bayesian model drops to 63% for everyday players; the production model stays near 77 to 86%."}
+
+My first Bayesian model assumed a hitter is the same player in Triple-A and the majors, and the same player both seasons. It was accurate on average but overconfident about everyday players: their ranges were too narrow, and only 63% of them landed inside. The fix was to let each hitter translate a little differently and change a little from season to season. Those two effects turned out to be about the same size, and adding them made the ranges honest even for regulars.
+
+## The Charlotte Knights in 2027
+
+Here is every 2026 Knights hitter with at least 100 plate appearances for Charlotte, plus the hitters who moved between Charlotte and the White Sox. Orange is what he did in Triple-A in 2026; blue is his projected 2027 MLB strikeout rate, with the bar showing the 80% range.
+
+![](../docs/figures/knights_k_pct.png){.light-content fig-alt="Dumbbell chart of 27 Charlotte Knights hitters: 2026 Triple-A strikeout rate and projected 2027 MLB strikeout rate with 80% ranges. Most projections sit 2 to 3 points above the Triple-A rate; hitters with high Triple-A strikeout rates are pulled back toward the middle."}
+![](../docs/figures/knights_k_pct-dark.png){.dark-content fig-alt="Dumbbell chart of 27 Charlotte Knights hitters: 2026 Triple-A strikeout rate and projected 2027 MLB strikeout rate with 80% ranges. Most projections sit 2 to 3 points above the Triple-A rate; hitters with high Triple-A strikeout rates are pulled back toward the middle."}
+
+A few things stand out. Most projections sit about two points above the Triple-A rate, which is the translation at work. Hitters who struck out a lot in Charlotte get pulled back toward the middle, because a high strikeout rate over a few hundred plate appearances is partly noise. And hitters who already have big-league time, like Braden Montgomery and Edgar Quero, are projected mostly from what they did in the majors. Montgomery struck out 24.2% of the time in 132 plate appearances for Charlotte but 19.7% in 365 for the White Sox, so he projects at about 21%.
+
+These are projections of underlying skill, not box-score predictions. A full season adds its own randomness on top of the range shown.
+
+## What the model can't see
+
+- **Scouting information.** Teams call hitters up based on things that aren't in the data: makeup, health, a swing change the coaches liked. I simulated a world where teams do exactly that, and the model's estimate of the Triple-A-to-MLB gap drifts by about half a strikeout point. That's the honest size of this blind spot. The more common mistake, studying only the hitters who got called up, is worse: it overstates the strikeout jump by about a full point even when teams pick purely on stats. Keeping every Triple-A hitter in the model fixes that one completely.
+- **Aging.** With two seasons of data, "players got a year older" and "the league changed between seasons" look identical, so the projections do not add an aging bump. Young prospects who are still improving may beat their projections.
+- **The rule changes.** Triple-A has used the automated ball-strike system since 2023, and MLB adopted its challenge system in 2026. The growing chase penalty could be connected. I don't claim it is; it's the first thing I'd study next.
+- **Ball tracking.** About 1% of Triple-A batted balls have no exit velocity, almost all of them weak ground balls. I count those as weak contact rather than drop them, which would quietly inflate hard-hit rates at the worst-tracked parks.
+- **The highest strikeout rates.** For hitters projected above about 33%, actual MLB strikeout rates came in a couple of points lower. The model is slightly too pessimistic at the extreme.
+
+## Locked in before the season
+
+The 2027 projections for all 27 Knights hitters were committed and tagged before the season started, and they are published here as a file anyone can download: [knights_2027.csv](prereg_2027/knights_2027.csv), with a [manifest](prereg_2027/manifest.json) recording exactly which code, settings and model produced them. After the 2027 season I'll score them the same way I scored the test seasons, and post the result whichever way it goes.
+
+---
+
+# Technical appendix
+
+## Data
+
+Pitch-level Statcast data for Triple-A and MLB, 2023-2026, from Baseball Savant's public CSV exports (5.57 million pitches), plus games, venues, leagues, player bios and official team totals from the MLB Stats API. Pulled politely: one request at a time with a pause, cached, never re-fetched.
+
+The warehouse (DuckDB, built with dbt) defines every metric once and is tested on every build:
+
+- **Coverage.** 100% of completed games in every level-season have pitch data.
+- **Reconciliation.** Plate appearances, strikeout rate and unintentional walk rate from the pitch data match the official MLB Stats API totals **exactly** in all eight level-seasons (1.42 million plate appearances, zero difference).
+- **Missing exit velocity.** It is not random: about 90% of untracked batted balls are ground balls (75-95% depending on season and level). Hard-hit and barrel rates therefore use every ball in play as the denominator, with untracked balls counted as weak contact. That is exact for barrels, since ground balls can't be barrels, and a mild assumption for hard-hit.
+
+Target skills, each modeled as successes out of trials: strikeout rate and unintentional walk rate (per PA), chase rate (swings per pitch outside the zone), zone contact (contact per swing in the zone), hard-hit and barrel rate (per ball in play).
+
+## Model
+
+For hitter $i$, season $s$, run environment $l$ (International League, Pacific Coast League, MLB) and park $v$, with $k$ successes in $n$ trials:
+
+$$k \sim \text{Binomial}(n, p), \qquad \operatorname{logit} p = \alpha + \theta_i + \gamma_l + \eta_v + \tau_s + \beta\,\bar a_i + \zeta_i\,[\text{MLB}] + \omega_{is}$$
+
+- $\theta_i$: talent, shared across levels (this is what makes it a translation model).
+- $\gamma_l$: league environment, with IL as the reference; $\gamma_{\text{MLB}}$ is the translation.
+- $\eta_v$: park, partially pooled per level.
+- $\tau_s$: league-wide season effect.
+- $\bar a_i$: the hitter's mean age.
+- $\zeta_i$: hitter-specific translation.
+- $\omega_{is}$: season-to-season change in talent.
+
+Every hitter who played Triple-A stays in the fit, called up or not. Sampled with nutpie (PyMC), 4 chains. Every fit must pass a gate before it is used: R-hat < 1.01, bulk and tail effective sample size > 400, zero divergences. A fit that fails is saved for diagnosis and never used.
+
+Every structural choice below was forced by a check failing, not chosen up front:
+
+| Choice | Why |
+| --- | --- |
+| Intercept prior SD 0.25, age prior 0.03 per year (spec said 0.5 and 0.1) | The prior predictive check failed: the original priors implied 75% strikeout rates. |
+| Season effects fixed, sum to zero | A random effect over two seasons cannot estimate its own variance, and it traded off against the intercept. |
+| Park effects sum to zero within each league | Without it the average park traded off against the league effects (effective sample size 167). |
+| Talent sums to zero and is uncorrelated with age | The intercept traded off with average talent (correlation -0.77), and the age slope with an age trend in talent (-0.89). |
+| No within-hitter aging | In a two-season window, aging and season drift are the same contrast (the age-period-cohort problem). |
+| $\zeta_i$ only for hitters with both levels, summing to zero | For MLB-only hitters it would just duplicate $\theta_i$. |
+| $\omega$ reparameterized within hitter, summing to zero | Only two-season hitters can inform it. |
+| No $\zeta$ for hard-hit and walk rate | Its posterior reached zero and chains disagreed on how long to stay there (R-hat 1.013-1.015). More draws didn't fix it. |
+
+Projection for 2027: MLB environment, an average park, the 2026 season effect, a fresh $\zeta$ draw for hitters without MLB time, and a fresh season change with SD $\sigma_\omega\sqrt{1 + 1/S_i}$. Final sampling health:
+
+{{< include _generated/gate.md >}}
+
+## Validation
+
+Two time-ordered folds: train on 2023-24 and score MLB 2025; train on 2024-25 and score MLB 2026. A guard makes it impossible to train on the season being predicted. Every model hands over draws of each hitter's rate, and all are scored the same way. The primary score is the log score per trial (a proper scoring rule that rewards being right and honestly uncertain), along with weighted RMSE and interval coverage overall and by playing time.
+
+The point-estimate baselines get a fitted beta-binomial spread, so they are judged on their projections rather than punished for false certainty. The mixed model is a frequentist binomial GLMM fit by Laplace-approximate maximum likelihood (the method lme4 uses by default), written from scratch because Python has no equivalent and checked by recovering known parameters.
+
+The production model was chosen by a rule written down before the results were read: best average log score, provided 80% coverage is 70-90% overall and at least 65% for everyday players.
+
+{{< include _generated/summary.md >}}
+
+Log-score skill against the league-average baseline, in milli-nats per trial (higher is better):
+
+{{< include _generated/skill.md >}}
+
+![](../docs/figures/calibration_k_pct.png){.light-content fig-alt="Calibration plot: projected versus observed MLB strikeout rate by decile for the production model and the Marcel-style baseline; both follow the diagonal, and the production model's top decile sits a few points below it."}
+![](../docs/figures/calibration_k_pct-dark.png){.dark-content fig-alt="Calibration plot: projected versus observed MLB strikeout rate by decile for the production model and the Marcel-style baseline; both follow the diagonal, and the production model's top decile sits a few points below it."}
+
+## The selection problem, tested
+
+Teams call up hitters who perform well, so studying only call-ups biases the translation. Hitters whose Triple-A numbers were lucky get promoted, and then look worse in MLB.
+
+The claim: if call-ups depend only on observed Triple-A performance, keeping every Triple-A hitter in the model makes the selection ignorable (missing at random). I tested it on 200 simulated worlds per scenario with a known true translation (0.25 logit):
+
+{{< include _generated/sim.md >}}
+
+Under MAR, the full-population model is unbiased. Fitting only call-ups, or using a naive translation factor, overstates the MLB strikeout penalty by about 20%. When selection also uses information the model never sees (MNAR, a stand-in for scouting), even the full model is biased, by -0.031 logit. That number is the honest size of this limitation.
+
+## Reliability
+
+Split-half reliability with halves made of whole games (game_pk parity), Spearman-Brown corrected. This table shows plate appearances until a skill is half signal, half noise:
+
+{{< include _generated/reliability.md >}}
+
+As a cross-check, the model's talent spread implies stabilization 1.2-1.6 times faster than the split-half data, for every skill. The model's binomial noise misses some real-world variation: opponents, platoon splits, in-season change. It's the same story the coverage problem told, seen from another angle.
+
+## The chase trend
+
+The MLB chase penalty for an average IL hitter, from the same model in each window:
+
+- **2023-24:** +0.4 points (80% interval 0.2 to 0.6)
+- **2024-25:** +1.0 (0.7 to 1.2)
+- **2025-26:** +2.4 (2.2 to 2.7)
+
+The intervals don't overlap. I flag this as an open question, not a finding about the 2026 rule change.
+
+## What didn't work
+
+- **A sampler setting that made things worse.** nutpie's low-rank mass-matrix adaptation, tried to speed mixing, produced 1,000 divergences and an R-hat of 1.58. Rejected.
+- **A blanket fix.** Raising `target_accept` for every model to fix barrel's four divergences cut strikeout rate's effective sample size from 998 to 423. It now applies to barrel only.
+- **Re-runs aren't identical.** nutpie is not bit-reproducible even with a fixed seed. An identical re-run moved one fit's R-hat from 1.007 to 1.015. Failed fits were never re-run hoping they'd pass; each failure was diagnosed and the fix recorded in configuration.
+- **A diagnostics bug.** It ran out of memory (15 GB) by broadcasting every parameter onto every dimension. It now reduces per variable.
+- **The first Bayesian model was a tie, not a win.** It matched the conventional mixed model and did not meet the original goal of beating every baseline on four of six skills. The extra variance terms are what changed that.
+
+## How AI was used and checked
+
+This project was built with Claude Code, one planned stage at a time. Everything that could be checked by machine was:
+
+- **Data.** Every pull reconciles exactly to official totals, and the dbt tests run on every build.
+- **Tests.** 87 automated tests, including ones that plant known answers and check the model recovers them.
+- **Model fits.** Every fit must pass a convergence gate that was never loosened.
+- **Model choice.** The production model was chosen by a rule fixed before the results were read.
+- **The forecast.** It is pre-registered and can't be overwritten by the code.
+
+The modeling decisions that weren't mechanical were mine: how to treat untracked batted balls, the training window, and dropping the translation term for hard-hit and walk rate. These were made from diagnostics presented to me with the trade-offs.
+
+<!-- KEENAN: add 2-3 sentences here, in your own words, on how you reviewed the work and what you'd do differently. -->
+
+Code: Python (Polars, DuckDB, dbt, PyMC, nutpie, ArviZ), GitHub Actions CI. Projections: [knights_2027.csv](prereg_2027/knights_2027.csv) · [manifest](prereg_2027/manifest.json).

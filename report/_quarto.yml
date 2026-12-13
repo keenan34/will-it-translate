@@ -1,0 +1,22 @@
+project:
+  type: default
+  output-dir: _site
+
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-depth: 2
+    toc-location: right
+    toc-title: On this page
+    number-sections: false
+    theme:
+      light: [cosmo, style.scss]
+      dark: [darkly, style.scss]
+    respect-user-color-scheme: true
+    html-math-method: mathml
+    smooth-scroll: false
+    anchor-sections: false
+    citations-hover: false
+    footnotes-hover: false
+    lang: en
