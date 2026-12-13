@@ -62,7 +62,7 @@ def summary_table(scores: pl.DataFrame) -> pl.DataFrame:
         scores.filter(pl.col("model").is_in(MODELS_SHOWN))
         .group_by("model")
         .agg(
-            pl.col("skill_vs_b0_milli").mean().round(2).alias("Mean skill"),
+            pl.col("skill_vs_b0_milli").mean().alias("Mean skill"),
             (100 * pl.col("cov80").mean()).round(0).cast(pl.Int64).alias("80% coverage (%)"),
             (100 * pl.col("cov80_high_volume").mean())
             .round(0)
@@ -71,6 +71,7 @@ def summary_table(scores: pl.DataFrame) -> pl.DataFrame:
         )
         .sort("Mean skill", descending=True)
         .with_columns(pl.col("model").replace_strict(MODEL_NAMES).alias("Model"))
+        .with_columns(pl.col("Mean skill").map_elements(lambda v: f"{v:.2f}", return_dtype=pl.Utf8))
         .select("Model", "Mean skill", "80% coverage (%)", "Everyday players (%)")
     )
 
@@ -116,8 +117,10 @@ def export_tables(cfg: Config, out: Path) -> list[Path]:
             }
         )
         .alias("Estimator"),
-        pl.col("bias").round(3).alias("Bias (logit)"),
-        pl.col("sd").round(3).alias("SD"),
+        pl.col("bias")
+        .map_elements(lambda v: f"{v:+.3f}", return_dtype=pl.Utf8)
+        .alias("Bias (logit)"),
+        pl.col("sd").map_elements(lambda v: f"{v:.3f}", return_dtype=pl.Utf8).alias("SD"),
     )
     rel = (
         reliability_frame(cfg)

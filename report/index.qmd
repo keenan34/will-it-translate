@@ -178,7 +178,7 @@ The intervals don't overlap. I flag this as an open question, not a finding abou
 This project was built with Claude Code, one planned stage at a time. Everything that could be checked by machine was:
 
 - **Data.** Every pull reconciles exactly to official totals, and the dbt tests run on every build.
-- **Tests.** 87 automated tests, including ones that plant known answers and check the model recovers them.
+- **Tests.** 90 automated tests, including ones that plant known answers and check the model recovers them.
 - **Model fits.** Every fit must pass a convergence gate that was never loosened.
 - **Model choice.** The production model was chosen by a rule fixed before the results were read.
 - **The forecast.** It is pre-registered and can't be overwritten by the code.
