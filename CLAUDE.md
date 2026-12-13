@@ -16,7 +16,9 @@ make test-slow | make test-network (real requests, never in CI) | make spike
 make data (wit ingest: resumable, skips existing partitions) | make transform (dbt build + tests)
 make report-data (data/reports/day2.md) | make validate (baselines B0-B4 on folds F1/F2)
 make sim (selection-bias simulation study) | make fit (Bayesian v1, all metrics, both folds;
-wit fit --metric k_pct [--fold F1] [--force]). Still to come: make report | all
+wit fit --metric k_pct [--fold F1] [--version v2d] [--production] [--force])
+make project (2027 Knights projections -> predictions/prereg_2027/, data/reports/prospects.md)
+make charts (docs/figures/*.png, light + dark). Still to come: make report | all
 Don't run `transform` while `ingest` is running: both open data/warehouse.duckdb.
 Fits take ~1 min each. Run long jobs detached (setsid nohup) and poll: WSL sessions can drop.
 
@@ -35,8 +37,8 @@ Fits take ~1 min each. Run long jobs detached (setsid nohup) and poll: WSL sessi
   hitters, zero-sum). Projection draws a fresh zeta for hitters with no MLB rows and a fresh
   next-season change with SD sigma_omega * sqrt(1 + 1/S). v2d fixed v1's high-volume
   under-coverage (Day 5: K% 61% -> 78%, chase 56% -> 78% at 80%).
-- Production model: V2d (pre-registered rule; best log score on all six metrics). For
-  hard-hit, zeta is dropped (config model.drop_terms): sigma_zeta ~0.07 could not be told apart
+- Production model: V2d (pre-registered rule; best log score on all six metrics), refit on
+  2025-26 (fold P) to project 2027. For hard-hit and BB%, zeta is dropped (config model.drop_terms): sigma_zeta ~0.07 could not be told apart
   from 0 and chains disagreed. Per-fit sampler overrides live in sampling.fit_overrides.
 - nutpie is NOT bit-reproducible run to run even with a fixed seed (parallel chains): an
   identical re-run can move R-hat/ESS. Never re-run a failed fit hoping it passes; fix the
@@ -107,3 +109,9 @@ and >= 65% for high-volume hitters. If Bayesian versions don't beat B4, say so.
   in how many (mostly weak, grounded) batted balls go untracked.
 - ABS: Triple-A used ABS from 2023-24, MLB adopted the challenge system in 2026.
 - Selection on unobserved scouting info (probed by the simulation study).
+
+## Pre-registered forecast (predictions/prereg_2027/)
+- knights_2027.csv + manifest.json (code commit, config/posterior sha256s), tagged prereg-2027.
+- Never edit these files after the tag; score them after the 2027 season instead.
+- Knights = 100+ PA for CLT in 2026 (bat_team from inning_topbot) or any CLT+CWS hitter.
+- Prospect card sentences are DRAFTs for Keenan to rewrite by hand.

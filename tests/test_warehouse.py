@@ -110,3 +110,11 @@ def test_reconciliation_test_fails_on_bad_official_totals(tmp_path: Path) -> Non
     df = pl.read_parquet(path)
     df.with_columns(pl.col("so") + 3).write_parquet(path)
     assert not dbt_build(cfg, artifacts=tmp_path / "dbt")
+
+
+def test_batting_team_comes_from_half_inning(q: Query) -> None:
+    rows = q("select batter_id, bat_team, sum(pa) from player_season_team group by all order by 1")
+    teams = {b: t for b, t, _ in rows}
+    assert teams == {1001: "AWY", 1002: "HOM", 1003: "AWY", 1004: "HOM"}
+    pa = q("select sum(pa) from player_season_team")[0][0]
+    assert pa == q("select sum(pa) from player_season_level")[0][0]

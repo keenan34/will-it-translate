@@ -93,6 +93,47 @@ def validate() -> None:
     typer.echo(f"wrote {write_results(cfg, rows, res)}")
 
 
+PREREG_DIR = Path("predictions/prereg_2027")
+FIGURES_DIR = Path("docs/figures")
+
+
+def _git_commit() -> str:
+    import subprocess
+
+    sha = subprocess.run(
+        ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    dirty = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True)
+    return sha + ("+uncommitted-changes" if dirty.stdout.strip() else "")
+
+
+@app.command()
+def project() -> None:
+    """2027 MLB projections for the 2026 Knights: pre-registration CSV, manifest, cards."""
+    from wit.report.projections import build_projections, cards_markdown, write_prereg
+
+    cfg = load_config()
+    proj = build_projections(cfg)
+    manifest = write_prereg(cfg, proj, PREREG_DIR, _git_commit())
+    cards = cfg.paths.reports / "prospects.md"
+    cards.parent.mkdir(parents=True, exist_ok=True)
+    cards.write_text(cards_markdown(proj))
+    typer.echo(f"{proj['batter_id'].n_unique()} hitters; wrote {manifest.parent}/ and {cards}")
+
+
+@app.command()
+def charts() -> None:
+    """Render every README / write-up figure (light and dark) into docs/figures/."""
+    import polars as pl
+
+    from wit.report.figures import make_all
+
+    cfg = load_config()
+    proj = pl.read_csv(PREREG_DIR / f"knights_{cfg.production.target_season}.csv")
+    for p in make_all(cfg, proj, FIGURES_DIR):
+        typer.echo(f"wrote {p}")
+
+
 @app.command()
 def reliability() -> None:
     """Split-half reliability and stabilization points; cross-checked against v1's talent SD."""
@@ -134,17 +175,20 @@ def fit(
     metric: Annotated[list[str], typer.Option(help="Repeatable, e.g. --metric k_pct")],
     fold: Annotated[str, typer.Option(help="F1, F2 or all")] = "all",
     version: Annotated[str, typer.Option(help="v1, v2 or v2d")] = "v1",
+    production: Annotated[bool, typer.Option(help="Fit the production window")] = False,
     force: bool = False,
 ) -> None:
     """Fit a Bayesian version per metric and fold: prior check, sampling, gate, report."""
     from wit.features.build import METRIC_BY_NAME, load_player_season_venues
     from wit.models.fit import fit_model
     from wit.models.hierarchical import posterior_path
-    from wit.validate.splits import folds
+    from wit.validate.splits import folds, production_fold
 
     cfg = load_config()
     rows = load_player_season_venues(cfg.paths.warehouse)
-    chosen = [f for f in folds(cfg) if fold in ("all", f.name)]
+    chosen = (
+        [production_fold(cfg)] if production else [f for f in folds(cfg) if fold in ("all", f.name)]
+    )
     for name in metric:
         m = METRIC_BY_NAME[name]
         for f in chosen:

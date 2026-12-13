@@ -104,6 +104,14 @@ model:
   drop_terms:                    # per metric, for v2/v2d (Keenan's decision, Day 5)
     hard_hit: [zeta]             # sigma_zeta ~0.07, indistinguishable from 0: chains disagreed on
                                  #   time near 0 (R-hat 1.015, 1.010 even at 10k draws)
+    bb_pct: [zeta]               # same pattern in the production window (R-hat 1.013; chains
+                                 #   spent 2.8-6.2% of draws near 0). Rule: drop zeta when its
+                                 #   posterior reaches 0 and chains disagree (Keenan, Day 6)
 
 reliability:
   min_half_trials: 50            # both halves of a hitter-season need this many trials
+
+production:
+  name: P                        # posterior files: {metric}_v2d_P.nc
+  target_season: 2027            # projections for this MLB season
+  version: v2d                   # the Day 5 production model

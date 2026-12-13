@@ -170,6 +170,8 @@ def build(root: Path) -> None:
                         "p_throws": "R",
                         "home_team": "HOM",
                         "away_team": "AWY",
+                        # Odd batters are visitors (bat in the top), even batters are home.
+                        "inning_topbot": "Top" if batter % 2 else "Bot",
                         "zone": None if p.zone is None else str(p.zone),
                         "description": p.description,
                         "events": p.events,

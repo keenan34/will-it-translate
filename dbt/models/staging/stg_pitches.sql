@@ -32,6 +32,9 @@ typed as (
         p_throws,
         home_team,
         away_team,
+        inning_topbot,
+        -- The away team bats in the top of an inning.
+        case when inning_topbot = 'Top' then away_team else home_team end as bat_team,
         try_cast(zone as integer) as zone,
         description,
         events,
