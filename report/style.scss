@@ -1,16 +1,44 @@
 /*-- scss:defaults --*/
-$font-family-sans-serif: system-ui, -apple-system, "Segoe UI", sans-serif;
-$headings-font-weight: 600;
+// keenanjajeh.com tokens (src/index.css on the site): night background, ink and mist text,
+// edge borders, Archivo, 6px radius.
+$night: #0b0f19;
+$ink: #e8edf2;
+$mist: #94a3b8;
+$edge: #2a3444;
+
+$font-family-sans-serif: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
+$body-bg: $night;
+$body-color: $ink;
+$headings-color: $ink;
+$headings-font-weight: 700;
+$text-muted: $mist;
+$link-color: $ink;
+$link-hover-color: $ink;
+$border-color: $edge;
+$table-border-color: $edge;
+$table-color: $ink;
+$table-bg: transparent;
+$border-radius: 6px;
 $font-size-base: 1.05rem;
 $line-height-base: 1.6;
-$link-decoration: underline;
 
 /*-- scss:rules --*/
-.quarto-title h1.title { font-size: 2rem; letter-spacing: 0; }
-main h2 { margin-top: 2.25rem; font-size: 1.45rem; }
+body { background: $night; color: $ink; -webkit-font-smoothing: antialiased; }
+.quarto-title h1.title { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.01em; }
+.quarto-title .subtitle { color: $mist; }
+main h2 { margin-top: 2.25rem; font-size: 1.45rem; border-bottom-color: $edge; }
 main h3 { margin-top: 1.5rem; font-size: 1.15rem; }
 main p, main li { max-width: 44rem; }
-figure img, p > img { max-width: 100%; height: auto; }
+a { text-decoration: underline; text-decoration-color: $mist; text-underline-offset: 4px; }
+a:hover { text-decoration-color: $ink; }
+figure img, p > img { max-width: 100%; height: auto; border-radius: 6px; }
 table { font-variant-numeric: tabular-nums; font-size: 0.92rem; }
-.back-link { font-size: 0.95rem; margin-bottom: 1.5rem; }
-#title-block-header .quarto-title-meta-heading { text-transform: none !important; letter-spacing: 0 !important; }
+.table > :not(caption) > * > * { background-color: transparent; color: $ink; border-bottom-color: $edge; }
+hr { border-color: $edge; opacity: 1; }
+#title-block-header .quarto-title-meta-heading { text-transform: none !important; letter-spacing: 0 !important; color: $mist; }
+#TOC, #toc-title { color: $mist; }
+#TOC .nav-link { color: $mist; }
+#TOC .nav-link.active, #TOC .nav-link:hover { color: $ink; }
+#TOC .nav-link.active { border-left-color: $ink; }
+.back-link { font-size: 0.95rem; color: $mist; }
+math { color: $ink; }

@@ -7,7 +7,7 @@ date-format: "MMMM D, YYYY"
 ---
 
 
-[← keenanjajeh.com](/){.back-link}
+[← Back to keenanjajeh.com](https://www.keenanjajeh.com/){.back-link}
 
 When a hitter tears up Triple-A, the question a front office actually has to answer is not "how good was he in Charlotte?" It is "what will he do in Chicago?" Some skills survive the jump almost untouched. Others take a real hit. And a 120-plate-appearance hot streak says less than it looks like it says.
 
@@ -17,8 +17,7 @@ I built a model that answers that question skill by skill, with an honest range 
 
 **Plate discipline takes the hit. Contact quality carries over.**
 
-![](../docs/figures/translation.png){.light-content fig-alt="Dot plot of the change from Triple-A to MLB for six skills: strikeout rate up about 2.7 points, walk rate down about 3.2, chase rate up about 2.5, zone contact down about 0.7, hard-hit rate and barrel rate essentially unchanged."}
-![](../docs/figures/translation-dark.png){.dark-content fig-alt="Dot plot of the change from Triple-A to MLB for six skills: strikeout rate up about 2.7 points, walk rate down about 3.2, chase rate up about 2.5, zone contact down about 0.7, hard-hit rate and barrel rate essentially unchanged."}
+![](../docs/figures/translation-site.png){fig-alt="Dot plot of the change from Triple-A to MLB for six skills: strikeout rate up about 2.7 points, walk rate down about 3.2, chase rate up about 2.5, zone contact down about 0.7, hard-hit rate and barrel rate essentially unchanged."}
 
 For an average International League hitter moving to the majors, the model estimates:
 
@@ -42,8 +41,7 @@ The final model beat every comparison on every one of the six skills. The compar
 
 It also got the uncertainty right, which most projections don't. When the model says "80% of the time his strikeout rate will land in this range", it lands there 82% of the time. Getting there took one extra idea that turned out to matter a lot:
 
-![](../docs/figures/coverage_by_volume.png){.light-content fig-alt="Line chart of how often hitters' MLB rates fell inside their 80% ranges, by playing time. The first Bayesian model drops to 63% for everyday players; the production model stays near 77 to 86%."}
-![](../docs/figures/coverage_by_volume-dark.png){.dark-content fig-alt="Line chart of how often hitters' MLB rates fell inside their 80% ranges, by playing time. The first Bayesian model drops to 63% for everyday players; the production model stays near 77 to 86%."}
+![](../docs/figures/coverage_by_volume-site.png){fig-alt="Line chart of how often hitters' MLB rates fell inside their 80% ranges, by playing time. The first Bayesian model drops to 63% for everyday players; the production model stays near 77 to 86%."}
 
 My first Bayesian model assumed a hitter is the same player in Triple-A and the majors, and the same player both seasons. It was accurate on average but overconfident about everyday players: their ranges were too narrow, and only 63% of them landed inside. The fix was to let each hitter translate a little differently and change a little from season to season. Those two effects turned out to be about the same size, and adding them made the ranges honest even for regulars.
 
@@ -51,8 +49,7 @@ My first Bayesian model assumed a hitter is the same player in Triple-A and the 
 
 Here is every 2026 Knights hitter with at least 100 plate appearances for Charlotte, plus the hitters who moved between Charlotte and the White Sox. Orange is what he did in Triple-A in 2026; blue is his projected 2027 MLB strikeout rate, with the bar showing the 80% range.
 
-![](../docs/figures/knights_k_pct.png){.light-content fig-alt="Dumbbell chart of 27 Charlotte Knights hitters: 2026 Triple-A strikeout rate and projected 2027 MLB strikeout rate with 80% ranges. Most projections sit 2 to 3 points above the Triple-A rate; hitters with high Triple-A strikeout rates are pulled back toward the middle."}
-![](../docs/figures/knights_k_pct-dark.png){.dark-content fig-alt="Dumbbell chart of 27 Charlotte Knights hitters: 2026 Triple-A strikeout rate and projected 2027 MLB strikeout rate with 80% ranges. Most projections sit 2 to 3 points above the Triple-A rate; hitters with high Triple-A strikeout rates are pulled back toward the middle."}
+![](../docs/figures/knights_k_pct-site.png){fig-alt="Dumbbell chart of 27 Charlotte Knights hitters: 2026 Triple-A strikeout rate and projected 2027 MLB strikeout rate with 80% ranges. Most projections sit 2 to 3 points above the Triple-A rate; hitters with high Triple-A strikeout rates are pulled back toward the middle."}
 
 A few things stand out. Most projections sit about two points above the Triple-A rate, which is the translation at work. Hitters who struck out a lot in Charlotte get pulled back toward the middle, because a high strikeout rate over a few hundred plate appearances is partly noise. And hitters who already have big-league time, like Braden Montgomery and Edgar Quero, are projected mostly from what they did in the majors. Montgomery struck out 24.2% of the time in 132 plate appearances for Charlotte but 19.7% in 365 for the White Sox, so he projects at about 21%.
 
@@ -133,8 +130,7 @@ Log-score skill against the league-average baseline, in milli-nats per trial (hi
 
 {{< include _generated/skill.md >}}
 
-![](../docs/figures/calibration_k_pct.png){.light-content fig-alt="Calibration plot: projected versus observed MLB strikeout rate by decile for the production model and the Marcel-style baseline; both follow the diagonal, and the production model's top decile sits a few points below it."}
-![](../docs/figures/calibration_k_pct-dark.png){.dark-content fig-alt="Calibration plot: projected versus observed MLB strikeout rate by decile for the production model and the Marcel-style baseline; both follow the diagonal, and the production model's top decile sits a few points below it."}
+![](../docs/figures/calibration_k_pct-site.png){fig-alt="Calibration plot: projected versus observed MLB strikeout rate by decile for the production model and the Marcel-style baseline; both follow the diagonal, and the production model's top decile sits a few points below it."}
 
 ## The selection problem, tested
 

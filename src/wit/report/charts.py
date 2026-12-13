@@ -38,6 +38,7 @@ class Theme:
     aaa: str  # slot 2, orange
     third: str  # slot 3, aqua
     highlight: str  # one accent for "this one" (Charlotte): slot 2
+    font: tuple[str, ...] = ("DejaVu Sans",)
 
 
 LIGHT = Theme(
@@ -66,6 +67,23 @@ DARK = Theme(
     "#199e70",
     "#d95926",
 )
+# keenanjajeh.com: the site's own tokens (night background, ink, mist, edge) and Archivo.
+# The dark categorical steps pass the palette validator against #0b0f19 (Day 7).
+SITE = Theme(
+    "site",
+    "#0b0f19",
+    "#e8edf2",
+    "#94a3b8",
+    "#94a3b8",
+    "#1a2232",
+    "#2a3444",
+    "#3987e5",
+    "#d95926",
+    "#199e70",
+    "#d95926",
+    ("Archivo", "Helvetica Neue", "DejaVu Sans"),
+)
+THEMES = {LIGHT: "", DARK: "-dark", SITE: "-site"}
 
 MARKER = 7.5  # points; >= 8px rendered at the save dpi
 
@@ -383,13 +401,14 @@ def reliability(df: pl.DataFrame, t: Theme) -> Figure:
 
 
 def save_both(make: Callable[[Theme], Figure], out: Path, name: str) -> list[Path]:
-    """Render light and dark variants: name.png and name-dark.png."""
+    """Render every theme: name.png (light, README), name-dark.png, name-site.png (website)."""
     out.mkdir(parents=True, exist_ok=True)
     paths = []
-    for theme in (LIGHT, DARK):
-        fig = make(theme)
-        path = out / (f"{name}.png" if theme is LIGHT else f"{name}-dark.png")
-        fig.savefig(path, facecolor=fig.get_facecolor())
+    for theme, suffix in THEMES.items():
+        with matplotlib.rc_context({"font.family": list(theme.font)}):
+            fig = make(theme)
+            path = out / f"{name}{suffix}.png"
+            fig.savefig(path, facecolor=fig.get_facecolor())
         plt.close(fig)
         paths.append(path)
     return paths

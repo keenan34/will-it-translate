@@ -80,6 +80,15 @@ Built with Claude Code, one planned stage and one PR at a time. Each stage was p
 - a pre-registered model-choice rule
 - a forecast the code cannot overwrite
 
-<!-- KEENAN: add a sentence or two in your own words on how you reviewed the work. -->
+## Tools
 
-Stack: Python 3.12, uv, Polars, DuckDB, dbt-duckdb, PyMC + nutpie, ArviZ, Typer, pytest, ruff, mypy, Quarto, GitHub Actions.
+| Job | Tools |
+| --- | --- |
+| Data sources | Baseball Savant (pitch-level Statcast) and the MLB Stats API (schedules, ballparks, leagues, player bios, official totals) |
+| Download | httpx with tenacity backoff: one request at a time, cached, resumable |
+| Storage and cleaning | DuckDB (a single-file database), dbt (SQL models plus automatic data tests), Polars |
+| Modeling | PyMC (Bayesian model), nutpie (sampler), ArviZ (diagnostics), NumPy and SciPy (baselines and the from-scratch GLMM) |
+| Charts and write-up | matplotlib (validated color palette, light, dark and site themes), Quarto (the write-up page) |
+| Code quality | pytest (90 tests), ruff, mypy, pre-commit, GitHub Actions CI |
+| Environment | Python 3.12 with uv, Typer CLI, Make, WSL2 Ubuntu |
+| Build partner | Claude Code |

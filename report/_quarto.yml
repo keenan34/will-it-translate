@@ -10,10 +10,11 @@ format:
     toc-location: right
     toc-title: On this page
     number-sections: false
-    theme:
-      light: [cosmo, style.scss]
-      dark: [darkly, style.scss]
-    respect-user-color-scheme: true
+    # Styled to match www.keenanjajeh.com (one dark theme, the site's tokens and Archivo).
+    theme: [darkly, style.scss]
+    include-in-header:
+      text: |
+        <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..800&display=swap" rel="stylesheet">
     html-math-method: mathml
     smooth-scroll: false
     anchor-sections: false
