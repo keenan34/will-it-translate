@@ -30,6 +30,26 @@ Fits take ~1 min each. Run long jobs detached (setsid nohup) and poll: WSL sessi
 - Gate: prior predictive (K% >= 90% of rates in 5-45%), then R-hat/ESS/divergences on every
   sampled parameter. A failed fit is saved as *.failed.nc and never used by validation.
 - nutpie low_rank adaptation was tried and diverged badly; keep diag.
+- Versions (wit fit --version): v1; v2 adds zeta (hitter-specific MLB translation, bridge
+  hitters only, zero-sum); v2d adds season-to-season talent change (delta for two-season
+  hitters, zero-sum). Projection draws a fresh zeta for hitters with no MLB rows and a fresh
+  next-season change with SD sigma_omega * sqrt(1 + 1/S). v2d fixed v1's high-volume
+  under-coverage (Day 5: K% 61% -> 78%, chase 56% -> 78% at 80%).
+- Production model: V2d (pre-registered rule; best log score on all six metrics). For
+  hard-hit, zeta is dropped (config model.drop_terms): sigma_zeta ~0.07 could not be told apart
+  from 0 and chains disagreed. Per-fit sampler overrides live in sampling.fit_overrides.
+- nutpie is NOT bit-reproducible run to run even with a fixed seed (parallel chains): an
+  identical re-run can move R-hat/ESS. Never re-run a failed fit hoping it passes; fix the
+  cause and record it in config.
+
+## Reliability (wit reliability, dbt player_season_half)
+- Split-half by game_pk parity, Spearman-Brown, stabilization point M = trials to r = 0.5.
+- The model-implied M (1 / (sigma_theta^2 p (1 - p))) runs 1.2-1.6x faster than split-half:
+  real data has extra-binomial noise; same missing-variance story as the coverage gap.
+
+## Production model decision rule (fixed before the Day 5 results were read)
+Best average log-score skill across the six metrics, provided 80% coverage is 70-90% overall
+and >= 65% for high-volume hitters. If Bayesian versions don't beat B4, say so.
 
 ## Validation (src/wit/validate, src/wit/models)
 - Folds: F1 trains 2023-24 and predicts MLB 2025; F2 trains 2024-25 and predicts MLB 2026
@@ -79,9 +99,10 @@ Fits take ~1 min each. Run long jobs detached (setsid nohup) and poll: WSL sessi
   put raw findings in data/ reports or PR descriptions for him to summarize.
 
 ## Known v1 limitations (write up in the appendix)
-- Talent is constant within a fold's training window (random-walk talent is a v2 item).
+- v1 holds talent constant across levels and seasons; v2d relaxes both (iid season changes,
+  no persistence beyond the window mean).
 - No explicit aging in projections (APC confounding in a two-season window).
-- v1 under-covers high-volume hitters, like B4: the case for v2's player-specific translation.
+- v1 under-covers high-volume hitters, like B4; v2d fixes it.
 - AAA venue effects for hard-hit%/barrel% mix park and Hawk-Eye calibration, and venues differ
   in how many (mostly weak, grounded) batted balls go untracked.
 - ABS: Triple-A used ABS from 2023-24, MLB adopted the challenge system in 2026.

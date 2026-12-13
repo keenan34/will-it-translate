@@ -51,7 +51,8 @@ def fit_model(
     """
     train = training_frame(venue_rows, fold)
     d = model_data(train, metric)
-    model = build_model(d, cfg.model.priors, version)
+    drop = tuple(cfg.model.drop_terms.get(metric.name, [])) if version != "v1" else ()
+    model = build_model(d, cfg.model.priors, version, drop)
     log.info(
         "%s %s %s: %d rows, %d hitters (%d bridge, %d two-season), %d parks", version,
         metric.name, fold.name, len(d.y), len(d.players), len(d.bridge), len(d.two_season),
@@ -62,7 +63,11 @@ def fit_model(
     if not prior["passes"]:
         raise PriorCheckError(f"{metric.name}: prior predictive check failed: {prior}")
 
-    idata, seconds = sample(model, cfg)
+    s = cfg.sampling
+    over = s.fit_overrides.get(f"{version}/{metric.name}", {})
+    draws = int(over.get("draws", s.draws_by_version.get(version, s.draws)))
+    accept = over.get("target_accept", s.target_accept_by_version.get(version, s.target_accept))
+    idata, seconds = sample(model, cfg, draws=draws, target_accept=accept)
     attach_player_ages(idata, d)
     diag = diagnose(idata)
     path = posterior_path(cfg, metric, fold.name, version)
@@ -79,7 +84,7 @@ def fit_model(
         f"# {version} checks: {metric.label}, {fold.name} (train {fold.train_seasons})",
         "",
         f"{len(d.y):,} rows, {len(d.players):,} hitters, {len(d.venues)} parks. "
-        f"Sampling: nutpie, {s.chains} chains x {s.draws} draws ({s.tune} tune), "
+        f"Sampling: nutpie, {s.chains} chains x {draws} draws ({s.tune} tune), "
         f"{seconds:.0f} s.",
         "",
         f"## Diagnostics (gate: R-hat < {s.max_rhat}, ESS > {s.min_ess}, no divergences)",

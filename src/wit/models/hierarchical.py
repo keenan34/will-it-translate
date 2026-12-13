@@ -188,7 +188,10 @@ def _zero_sum(name: str, dims: str, size: int) -> TensorVariable[Any, Any]:
     return pt.zeros(size)
 
 
-def build_model(d: ModelData, priors: Priors, version: str = "v1") -> pm.Model:
+def build_model(
+    d: ModelData, priors: Priors, version: str = "v1", drop: tuple[str, ...] = ()
+) -> pm.Model:
+    """Build a version. drop removes v2/v2d terms ("zeta", "omega") for a given metric."""
     if version not in VERSIONS:
         raise ValueError(f"unknown model version {version!r}")
     coords = {
@@ -234,14 +237,14 @@ def build_model(d: ModelData, priors: Priors, version: str = "v1") -> pm.Model:
             + tau[d.season_idx]
             + beta_age * d.player_age_c[d.player_idx]
         )
-        if version in ("v2", "v2d"):
+        if version in ("v2", "v2d") and "zeta" not in drop:
             sigma_zeta = pm.HalfNormal("sigma_zeta", priors.sigma_zeta)
             zeta = pm.Deterministic(
                 "zeta", _zero_sum("z_zeta", "bridge", len(d.bridge)) * sigma_zeta, dims="bridge"
             )
             zeta_pad = pt.concatenate([zeta, pt.zeros(1)])  # type: ignore[no-untyped-call]
             logit_p = logit_p + zeta_pad[d.row_zeta]  # -1 picks the trailing zero
-        if version == "v2d":
+        if version == "v2d" and "omega" not in drop:
             sigma_omega = pm.HalfNormal("sigma_omega", priors.sigma_omega)
             # delta = (omega_2 - omega_1) / 2 has SD sigma_omega / sqrt(2).
             delta = pm.Deterministic(
@@ -259,7 +262,8 @@ def build_model(d: ModelData, priors: Priors, version: str = "v1") -> pm.Model:
 
 
 def sample(model: pm.Model, cfg: Config, chains: int | None = None, draws: int | None = None,
-           tune: int | None = None) -> tuple[xr.DataTree, float]:  # fmt: skip
+           tune: int | None = None, target_accept: float | None = None,
+           ) -> tuple[xr.DataTree, float]:  # fmt: skip
     import nutpie
 
     s = cfg.sampling
@@ -272,6 +276,7 @@ def sample(model: pm.Model, cfg: Config, chains: int | None = None, draws: int |
         draws=draws or s.draws,
         seed=s.seed,
         adaptation=s.adaptation,
+        target_accept=target_accept or s.target_accept,
         progress_bar=False,
     )
     return idata, time.perf_counter() - t0

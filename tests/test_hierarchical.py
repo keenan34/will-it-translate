@@ -235,3 +235,12 @@ def test_v2_recovers_translation_spread(tmp_path: Path) -> None:
     lo, hi = np.quantile(s, [0.02, 0.98])
     assert lo < 0.4 < hi
     assert diagnose(idata).divergences == 0
+
+
+def test_dropped_terms_are_absent(tmp_path: Path) -> None:
+    from wit.models.hierarchical import build_model
+
+    priors = config_for(tmp_path).model.priors
+    model = build_model(model_data(venue_rows(), K), priors, "v2d", drop=("zeta",))
+    names = {rv.name for rv in model.free_RVs}
+    assert "sigma_zeta" not in names and "sigma_omega" in names

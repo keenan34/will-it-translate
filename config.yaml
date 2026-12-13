@@ -44,6 +44,14 @@ sampling:
   chains: 4
   tune: 1000
   draws: 3000                   # 1000: ESS ~330 (Day 4); 2000: barrel F1 R-hat 1.0117 (chains agreed)
+  draws_by_version:              # override per model version
+    v2d: 5000                    # sigma_zeta near 0 for BB% mixed slowly: ESS 357 at 3000 (Day 5)
+  target_accept: 0.8             # nutpie default
+  target_accept_by_version: {}
+  fit_overrides:                 # per version/metric; sampler settings only, the posterior is the same
+    v2d/barrel:                  # 4 divergences in sigma_zeta's upper tail at 0.8 (Day 5). 0.9 for
+      target_accept: 0.9         #   every v2d metric cut K% sigma_zeta ESS 998 -> 423, so barrel only,
+      draws: 10000               #   with more draws to make up for the smaller steps
   adaptation: diag              # nutpie low_rank was tried on Day 4: 1000 divergences, R-hat 1.58
   max_rhat: 1.01
   min_ess: 400
@@ -93,6 +101,9 @@ model:
   prior_check_k_range: [0.05, 0.45]  # spec: simulated K% should mostly land here
   prior_check_min_share: 0.90
   ppc_min_trials: 50             # hitters with at least this many trials enter the PPC
+  drop_terms:                    # per metric, for v2/v2d (Keenan's decision, Day 5)
+    hard_hit: [zeta]             # sigma_zeta ~0.07, indistinguishable from 0: chains disagreed on
+                                 #   time near 0 (R-hat 1.015, 1.010 even at 10k draws)
 
 reliability:
   min_half_trials: 50            # both halves of a hitter-season need this many trials

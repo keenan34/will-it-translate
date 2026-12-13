@@ -61,6 +61,10 @@ class Sampling(BaseModel):
     chains: int = Field(ge=1)
     tune: int = Field(gt=0)
     draws: int = Field(gt=0)
+    draws_by_version: dict[str, int] = Field(default_factory=dict)
+    target_accept: float = Field(default=0.8, gt=0, lt=1)
+    target_accept_by_version: dict[str, float] = Field(default_factory=dict)
+    fit_overrides: dict[str, dict[str, float]] = Field(default_factory=dict)
     adaptation: Literal["diag", "low_rank"] = "diag"
     max_rhat: float = Field(gt=1.0)
     min_ess: int = Field(gt=0)
@@ -115,6 +119,7 @@ class ModelCfg(BaseModel):
     prior_check_k_range: tuple[float, float]
     prior_check_min_share: float = Field(gt=0, le=1)
     ppc_min_trials: int = Field(ge=1)
+    drop_terms: dict[str, list[Literal["zeta", "omega"]]] = Field(default_factory=dict)
 
 
 class Reliability(BaseModel):
