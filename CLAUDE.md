@@ -18,7 +18,11 @@ make report-data (data/reports/day2.md) | make validate (baselines B0-B4 on fold
 make sim (selection-bias simulation study) | make fit (Bayesian v1, all metrics, both folds;
 wit fit --metric k_pct [--fold F1] [--version v2d] [--production] [--force])
 make project (2027 Knights projections -> predictions/prereg_2027/, data/reports/prospects.md)
-make charts (docs/figures/*.png, light + dark). Still to come: make report | all
+make charts (docs/figures/*.png, light + dark) | make report (tables -> report/_generated, Quarto
+render -> report/_site/index.html) | make fit-all | make all (raw data to write-up).
+wit project writes working projections to data/reports; only wit project --prereg writes
+predictions/, and it refuses to overwrite. make all never touches the registered forecast.
+Quarto lives in ~/opt (tarball install, no root), linked from ~/.local/bin.
 Don't run `transform` while `ingest` is running: both open data/warehouse.duckdb.
 Fits take ~1 min each. Run long jobs detached (setsid nohup) and poll: WSL sessions can drop.
 

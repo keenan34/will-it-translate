@@ -1,0 +1,23 @@
+project:
+  type: default
+  output-dir: _site
+
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-depth: 2
+    toc-location: right
+    toc-title: On this page
+    number-sections: false
+    # Styled to match www.keenanjajeh.com (one dark theme, the site's tokens and Archivo).
+    theme: [darkly, style.scss]
+    include-in-header:
+      text: |
+        <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..800&display=swap" rel="stylesheet">
+    html-math-method: mathml
+    smooth-scroll: false
+    anchor-sections: false
+    citations-hover: false
+    footnotes-hover: false
+    lang: en
