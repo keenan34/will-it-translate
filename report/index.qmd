@@ -6,7 +6,6 @@ date: "2026-12-12"
 date-format: "MMMM D, YYYY"
 ---
 
-<!-- DRAFT: written with Claude Code. Keenan reads and rewrites this in his own voice before it is published. -->
 
 [← keenanjajeh.com](/){.back-link}
 
@@ -185,6 +184,5 @@ This project was built with Claude Code, one planned stage at a time. Everything
 
 The modeling decisions that weren't mechanical were mine: how to treat untracked batted balls, the training window, and dropping the translation term for hard-hit and walk rate. These were made from diagnostics presented to me with the trade-offs.
 
-<!-- KEENAN: add 2-3 sentences here, in your own words, on how you reviewed the work and what you'd do differently. -->
 
 Code: Python (Polars, DuckDB, dbt, PyMC, nutpie, ArviZ), GitHub Actions CI. Projections: [knights_2027.csv](prereg_2027/knights_2027.csv) · [manifest](prereg_2027/manifest.json).
