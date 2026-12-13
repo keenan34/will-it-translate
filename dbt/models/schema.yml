@@ -63,3 +63,9 @@ models:
     columns:
       - name: cohort_id
         data_tests: [unique, not_null]
+
+  - name: player_season_half
+    description: Split-half counts (game_pk parity) for reliability.
+    columns:
+      - name: psh_id
+        data_tests: [unique, not_null]

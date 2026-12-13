@@ -1,4 +1,4 @@
-.PHONY: install lint typecheck test test-slow test-network check doctor spike data transform report-data validate sim fit
+.PHONY: install lint typecheck test test-slow test-network check doctor spike data transform report-data validate sim fit reliability
 
 install:
 	uv sync
@@ -44,3 +44,6 @@ sim:
 
 fit:
 	uv run wit fit --metric k_pct --metric bb_pct --metric chase --metric z_contact --metric hard_hit --metric barrel
+
+reliability:
+	uv run wit reliability

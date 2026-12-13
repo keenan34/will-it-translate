@@ -13,7 +13,7 @@ from wit.models import checks
 from wit.models.hierarchical import (
     DiagnosticsError,
     attach_player_ages,
-    build_v1,
+    build_model,
     check_diagnostics,
     diagnose,
     model_data,
@@ -38,6 +38,12 @@ def _md(df: pl.DataFrame) -> str:
 
 
 def fit_v1(cfg: Config, venue_rows: pl.DataFrame, metric: Metric, fold: Fold) -> Path:
+    return fit_model(cfg, venue_rows, metric, fold, "v1")
+
+
+def fit_model(
+    cfg: Config, venue_rows: pl.DataFrame, metric: Metric, fold: Fold, version: str = "v1"
+) -> Path:
     """Fit, gate and save. Returns the checks report path. Raises if any check fails.
 
     A posterior that fails the diagnostics gate is saved as *.failed.nc for inspection and is
@@ -45,34 +51,40 @@ def fit_v1(cfg: Config, venue_rows: pl.DataFrame, metric: Metric, fold: Fold) ->
     """
     train = training_frame(venue_rows, fold)
     d = model_data(train, metric)
-    model = build_v1(d, cfg.model.priors)
+    drop = tuple(cfg.model.drop_terms.get(metric.name, [])) if version != "v1" else ()
+    model = build_model(d, cfg.model.priors, version, drop)
     log.info(
-        "%s %s: %d rows, %d hitters, %d parks", metric.name, fold.name, len(d.y),
-        len(d.players), len(d.venues),
+        "%s %s %s: %d rows, %d hitters (%d bridge, %d two-season), %d parks", version,
+        metric.name, fold.name, len(d.y), len(d.players), len(d.bridge), len(d.two_season),
+        len(d.venues),
     )  # fmt: skip
 
     prior = checks.prior_check(model, d, metric, cfg)
     if not prior["passes"]:
         raise PriorCheckError(f"{metric.name}: prior predictive check failed: {prior}")
 
-    idata, seconds = sample(model, cfg)
+    s = cfg.sampling
+    over = s.fit_overrides.get(f"{version}/{metric.name}", {})
+    draws = int(over.get("draws", s.draws_by_version.get(version, s.draws)))
+    accept = over.get("target_accept", s.target_accept_by_version.get(version, s.target_accept))
+    idata, seconds = sample(model, cfg, draws=draws, target_accept=accept)
     attach_player_ages(idata, d)
     diag = diagnose(idata)
-    path = posterior_path(cfg, metric, fold.name)
+    path = posterior_path(cfg, metric, fold.name, version)
     try:
         check_diagnostics(diag, cfg)
     except DiagnosticsError:
         save(idata, path.with_suffix(".failed.nc"))
         raise
     save(idata, path)
-    log.info("%s %s: sampled in %.0f s, %s", metric.name, fold.name, seconds, diag)
+    log.info("%s %s %s: sampled in %.0f s, %s", version, metric.name, fold.name, seconds, diag)
 
     s = cfg.sampling
     lines = [
-        f"# v1 checks: {metric.label}, {fold.name} (train {fold.train_seasons})",
+        f"# {version} checks: {metric.label}, {fold.name} (train {fold.train_seasons})",
         "",
         f"{len(d.y):,} rows, {len(d.players):,} hitters, {len(d.venues)} parks. "
-        f"Sampling: nutpie, {s.chains} chains x {s.draws} draws ({s.tune} tune), "
+        f"Sampling: nutpie, {s.chains} chains x {draws} draws ({s.tune} tune), "
         f"{seconds:.0f} s.",
         "",
         f"## Diagnostics (gate: R-hat < {s.max_rhat}, ESS > {s.min_ess}, no divergences)",
@@ -93,6 +105,10 @@ def fit_v1(cfg: Config, venue_rows: pl.DataFrame, metric: Metric, fold: Fold) ->
         "",
         _md(checks.level_effects(idata)),
         "",
+        "## Variance components (logit scale)",
+        "",
+        _md(checks.variance_components(idata)),
+        "",
         "## Posterior predictive: spread of hitter rates, observed vs replicated",
         "",
         _md(checks.posterior_predictive_check(idata, d, cfg)),
@@ -102,7 +118,7 @@ def fit_v1(cfg: Config, venue_rows: pl.DataFrame, metric: Metric, fold: Fold) ->
         _md(checks.park_extremes(idata, d)),
         "",
     ]
-    out = cfg.paths.results / "v1_checks" / f"{metric.name}_{fold.name}.md"
+    out = cfg.paths.results / f"{version}_checks" / f"{metric.name}_{fold.name}.md"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(lines))
     return out

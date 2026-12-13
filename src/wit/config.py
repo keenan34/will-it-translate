@@ -61,6 +61,10 @@ class Sampling(BaseModel):
     chains: int = Field(ge=1)
     tune: int = Field(gt=0)
     draws: int = Field(gt=0)
+    draws_by_version: dict[str, int] = Field(default_factory=dict)
+    target_accept: float = Field(default=0.8, gt=0, lt=1)
+    target_accept_by_version: dict[str, float] = Field(default_factory=dict)
+    fit_overrides: dict[str, dict[str, float]] = Field(default_factory=dict)
     adaptation: Literal["diag", "low_rank"] = "diag"
     max_rhat: float = Field(gt=1.0)
     min_ess: int = Field(gt=0)
@@ -105,6 +109,8 @@ class Priors(BaseModel):
     sigma_theta: float = Field(gt=0)
     sigma_eta: float = Field(gt=0)
     season_sd: float = Field(gt=0)
+    sigma_zeta: float = Field(gt=0)
+    sigma_omega: float = Field(gt=0)
 
 
 class ModelCfg(BaseModel):
@@ -113,6 +119,11 @@ class ModelCfg(BaseModel):
     prior_check_k_range: tuple[float, float]
     prior_check_min_share: float = Field(gt=0, le=1)
     ppc_min_trials: int = Field(ge=1)
+    drop_terms: dict[str, list[Literal["zeta", "omega"]]] = Field(default_factory=dict)
+
+
+class Reliability(BaseModel):
+    min_half_trials: int = Field(ge=1)
 
 
 class Spike(BaseModel):
@@ -138,6 +149,7 @@ class Config(BaseModel):
     validation: Validation
     simulation: Simulation
     model: ModelCfg
+    reliability: Reliability
     spike: Spike
 
     @model_validator(mode="after")
