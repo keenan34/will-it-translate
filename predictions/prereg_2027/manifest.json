@@ -1,0 +1,21 @@
+{
+  "forecast": "2027 MLB true-talent rates, 2026 Charlotte Knights (27 hitters)",
+  "model": "v2d",
+  "train_seasons": [
+    2025,
+    2026
+  ],
+  "code_commit": "04cf725705cf44202a2bd6555080f5c2bfe34c60",
+  "config_sha256": "ed677acf71113c6c540689f6b9c09052161072ef2f0d61787eed4e69f1814515",
+  "projections_sha256": "66bba8219003b42117737c7731762ab7e891e743a730c0d8135d89725e3ce485",
+  "posteriors_sha256": {
+    "k_pct": "344309ecbea6250ba94c8af6c1a4f518035b3e27e9332c817cb66214c9ff8d4d",
+    "bb_pct": "9708b042468c72cfebc9579e4e3d1bbd6cb411016b9114781b48834ba118db8f",
+    "chase": "24b357ba27a78594e0e0f75cb9aef435564826cb242bb9597e137e4eb77b110b",
+    "z_contact": "01e135dd1591e9107f56b882bf205b5a35dc579a9b391ef69c7906a5d4a5e03e",
+    "hard_hit": "c187167909e7eedb705fa5d2f807746b58915a8e07f13d7783af3dcd7fac341a",
+    "barrel": "33d44cd1ee823f50ab82af2e3ff6d7901ac9364a45e53a7030bd6dbff54e3cc4"
+  },
+  "created_utc": "2026-12-13T04:50:49+00:00",
+  "scoring_plan": "After the 2027 season: log score and 80% coverage of each hitter's 2027 MLB rates (hitters with MLB playing time), same harness as validation."
+}
