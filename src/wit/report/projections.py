@@ -152,10 +152,19 @@ def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+class ForecastExistsError(Exception):
+    """A registered forecast is already on disk; it is never overwritten."""
+
+
 def write_prereg(cfg: Config, proj: pl.DataFrame, out_dir: Path, commit: str) -> Path:
-    """The pre-registered forecast: projections plus a manifest that pins exactly what made it."""
-    out_dir.mkdir(parents=True, exist_ok=True)
+    """The pre-registered forecast: projections plus a manifest that pins exactly what made it.
+
+    Refuses to overwrite: once tagged and published, a forecast is only ever scored.
+    """
     csv = out_dir / f"knights_{cfg.production.target_season}.csv"
+    if csv.exists() or (out_dir / "manifest.json").exists():
+        raise ForecastExistsError(f"{out_dir} already holds a registered forecast")
+    out_dir.mkdir(parents=True, exist_ok=True)
     proj.with_columns(pl.col(pl.Float64).round(4)).write_csv(csv)
     fold = production_fold(cfg)
     manifest = {

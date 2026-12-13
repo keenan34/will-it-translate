@@ -108,17 +108,29 @@ def _git_commit() -> str:
 
 
 @app.command()
-def project() -> None:
-    """2027 MLB projections for the 2026 Knights: pre-registration CSV, manifest, cards."""
+def project(
+    prereg: Annotated[
+        bool, typer.Option(help="Write the registered forecast (refuses to overwrite)")
+    ] = False,
+) -> None:
+    """2027 MLB projections for the 2026 Knights: working CSV and cards in data/reports.
+
+    --prereg writes the registered forecast to predictions/ instead, and refuses if one exists.
+    """
     from wit.report.projections import build_projections, cards_markdown, write_prereg
 
     cfg = load_config()
     proj = build_projections(cfg)
-    manifest = write_prereg(cfg, proj, PREREG_DIR, _git_commit())
-    cards = cfg.paths.reports / "prospects.md"
-    cards.parent.mkdir(parents=True, exist_ok=True)
-    cards.write_text(cards_markdown(proj))
-    typer.echo(f"{proj['batter_id'].n_unique()} hitters; wrote {manifest.parent}/ and {cards}")
+    out = cfg.paths.reports
+    out.mkdir(parents=True, exist_ok=True)
+    if prereg:
+        write_prereg(cfg, proj, PREREG_DIR, _git_commit())
+        out_csv = PREREG_DIR
+    else:
+        out_csv = out / f"projections_{cfg.production.target_season}.csv"
+        proj.write_csv(out_csv)
+    (out / "prospects.md").write_text(cards_markdown(proj))
+    typer.echo(f"{proj['batter_id'].n_unique()} hitters; wrote {out_csv} and {out}/prospects.md")
 
 
 @app.command()
@@ -132,6 +144,23 @@ def charts() -> None:
     proj = pl.read_csv(PREREG_DIR / f"knights_{cfg.production.target_season}.csv")
     for p in make_all(cfg, proj, FIGURES_DIR):
         typer.echo(f"wrote {p}")
+
+
+@app.command()
+def report() -> None:
+    """Export the write-up tables to report/_generated/ and render report/ with Quarto."""
+    import shutil
+    import subprocess
+
+    from wit.report.export import export_tables
+
+    cfg = load_config()
+    for path in export_tables(cfg, Path("report/_generated")):
+        typer.echo(f"wrote {path}")
+    if shutil.which("quarto") is None:
+        typer.echo("quarto not found: tables exported, page not rendered")
+        raise typer.Exit(code=1)
+    subprocess.run(["quarto", "render", "report"], check=True)
 
 
 @app.command()

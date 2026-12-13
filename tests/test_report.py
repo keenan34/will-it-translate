@@ -131,3 +131,17 @@ def test_every_chart_renders(tmp_path: Path) -> None:
     for name, make in makers.items():
         light, dark = charts.save_both(make, tmp_path, name)
         assert light.stat().st_size > 10_000 and dark.stat().st_size > 10_000
+
+
+def test_registered_forecast_is_never_overwritten(tmp_path: Path) -> None:
+    import pytest
+
+    from wit.report.projections import ForecastExistsError, write_prereg
+
+    cfg = config_for(tmp_path)
+    out = tmp_path / "prereg"
+    out.mkdir()
+    (out / "knights_2027.csv").write_text("registered\n")
+    with pytest.raises(ForecastExistsError):
+        write_prereg(cfg, pl.DataFrame({"batter_id": [1]}), out, "abc")
+    assert (out / "knights_2027.csv").read_text() == "registered\n"

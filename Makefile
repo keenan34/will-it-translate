@@ -1,4 +1,4 @@
-.PHONY: install lint typecheck test test-slow test-network check doctor spike data transform report-data validate sim fit reliability project charts
+.PHONY: all fit-all report install lint typecheck test test-slow test-network check doctor spike data transform report-data validate sim fit reliability project charts
 
 install:
 	uv sync
@@ -53,3 +53,17 @@ project:
 
 charts:
 	uv run wit charts
+
+METRICS = --metric k_pct --metric bb_pct --metric chase --metric z_contact --metric hard_hit --metric barrel
+
+# Every fit the results depend on. Existing posteriors are skipped; delete to refit.
+fit-all:
+	uv run wit fit --version v1 $(METRICS)
+	uv run wit fit --version v2d $(METRICS)
+	uv run wit fit --version v2d --production $(METRICS)
+
+report:
+	uv run wit report
+
+# Raw data to write-up. Never touches the registered forecast in predictions/.
+all: data transform fit-all validate sim reliability charts report
