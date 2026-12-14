@@ -7,7 +7,7 @@ date-format: "MMMM D, YYYY"
 ---
 
 
-[← Back to keenanjajeh.com](https://www.keenanjajeh.com/){.back-link} · [Code on GitHub](https://github.com/keenan34/will-it-translate){.back-link}
+[← Back to keenanjajeh.com](https://www.keenanjajeh.com/){.back-link} · [Pick your team](https://www.keenanjajeh.com/will-it-translate/teams/){.back-link} · [Code on GitHub](https://github.com/keenan34/will-it-translate){.back-link}
 
 When a hitter tears up Triple-A, the question a front office actually has to answer is not "how good was he in Charlotte?" It is "what will he do in Chicago?" Some skills survive the jump almost untouched. Others take a real hit. And a 120-plate-appearance hot streak says less than it looks like it says.
 
@@ -66,6 +66,8 @@ These are projections of underlying skill, not box-score predictions. A full sea
 ## Locked in before the season
 
 The 2027 projections for all 27 Knights hitters were committed and tagged before the season started, and they are published here as a file anyone can download: [knights_2027.csv](prereg_2027/knights_2027.csv), with a [manifest](prereg_2027/manifest.json) recording exactly which code, settings and model produced them. The code is on [GitHub](https://github.com/keenan34/will-it-translate), and the [prereg-2027 tag](https://github.com/keenan34/will-it-translate/tree/prereg-2027) marks the commit where the forecast was registered. After the 2027 season I'll score them the same way I scored the test seasons, and post the result whichever way it goes.
+
+The same model projects every 2026 Triple-A hitter with 100 or more plate appearances: 565 hitters on all 30 teams, registered the same way under the [prereg-2027-all tag](https://github.com/keenan34/will-it-translate/tree/prereg-2027-all), with the Knights rows identical to the forecast above. [Pick your team](https://www.keenanjajeh.com/will-it-translate/teams/) to explore them.
 
 ---
 
