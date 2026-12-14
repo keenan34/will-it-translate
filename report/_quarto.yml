@@ -27,6 +27,11 @@ format:
         <meta property="og:image:alt" content="Will it translate? Projected 2027 MLB strikeout rates for Charlotte Knights hitters, with their 2026 Triple-A and MLB results.">
         <meta name="twitter:card" content="summary_large_image">
         <meta name="twitter:image" content="https://www.keenanjajeh.com/will-it-translate/share.png">
+    # Anonymous visit counts on keenanjajeh.com. The script is built by the site, so it's
+    # loaded at runtime (embed-resources would otherwise try to inline it at render time).
+    include-after-body:
+      text: |
+        <script>(function () { var s = document.createElement("script"); s.type = "module"; s.src = "/will-it-translate/track.js"; document.head.appendChild(s); })();</script>
     html-math-method: mathml
     smooth-scroll: false
     anchor-sections: false
