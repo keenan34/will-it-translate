@@ -184,7 +184,8 @@ def export_app(
 
     import polars as pl
 
-    from wit.report.app_data import build_app_data, team_info
+    from wit.features.build import load_player_seasons
+    from wit.report.app_data import CARD_VALUES, build_app_data, mlb_lines, report_card, team_info
     from wit.report.projections import aaa_team_pa, team_rosters
     from wit.validate.splits import production_fold
 
@@ -201,10 +202,21 @@ def export_app(
         "tag": "prereg-2027-all",
         "forecast_sha256": hashlib.sha256(csv.read_bytes()).hexdigest(),
     }
-    data = build_app_data(proj, rosters, team_info(cfg.paths.raw, season), meta)
+    rows = load_player_seasons(cfg.paths.warehouse)
+    mlb = mlb_lines(rows, aaa_team_pa(cfg.paths.warehouse, season, "mlb"), season)
+    data = build_app_data(proj, rosters, team_info(cfg.paths.raw, season), meta, mlb)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(data, separators=(",", ":")) + "\n")
-    typer.echo(f"{len(data['teams'])} teams, {len(data['hitters'])} hitters; wrote {out}")
+    in_mlb = sum(h["mlb"] is not None for h in data["hitters"])
+    n_teams, n_hitters = len(data["teams"]), len(data["hitters"])
+    typer.echo(f"{n_teams} teams, {n_hitters} hitters ({in_mlb} with MLB time); wrote {out}")
+
+    seasons = report_card(cfg, rows)
+    card_path = out.with_name("report_card.json")
+    card = {"values": list(CARD_VALUES), "seasons": seasons}
+    card_path.write_text(json.dumps(card, separators=(",", ":")) + "\n")
+    sizes = ", ".join(f"{s['season']}: {len(s['hitters'])}" for s in seasons)
+    typer.echo(f"report card ({sizes} hitters, matches published validation); wrote {card_path}")
 
 
 @app.command()

@@ -94,6 +94,27 @@ def _teams(raw: Path) -> None:
     ).write_parquet(root / "level=mlb" / "season=2026.parquet")
 
 
+def test_mlb_lines_report_rates_and_main_team() -> None:
+    from wit.features.build import COUNT_COLUMNS
+    from wit.report.app_data import mlb_lines
+
+    base = dict.fromkeys(COUNT_COLUMNS, 0)
+    rows = pl.DataFrame(
+        [
+            base | {"batter_id": 1, "season": 2026, "level": "mlb", "age_mid": 25.0,
+                    "pa": 100, "k": 25, "bip": 0},
+            base | {"batter_id": 1, "season": 2026, "level": "aaa", "age_mid": 25.0, "pa": 50},
+            base | {"batter_id": 2, "season": 2025, "level": "mlb", "age_mid": 30.0, "pa": 80},
+        ]
+    )  # fmt: skip
+    team_pa = pl.DataFrame({"batter_id": [1, 1], "team": ["CWS", "KC"], "pa": [70, 30]})
+    out = mlb_lines(rows, team_pa, 2026)
+    assert set(out) == {1}  # hitter 2 had no 2026 MLB time
+    assert out[1]["pa"] == 100 and out[1]["team"] == "CWS"
+    assert out[1]["m"]["k_pct"] == [100, 0.25]
+    assert out[1]["m"]["hard_hit"] == [0, None]  # no balls in play: no rate, not 0%
+
+
 def test_app_data_has_every_team_hitter_and_metric(tmp_path: Path) -> None:
     _teams(tmp_path)
     teams = team_info(tmp_path, 2026)
