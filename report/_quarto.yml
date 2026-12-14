@@ -15,6 +15,18 @@ format:
     include-in-header:
       text: |
         <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..800&display=swap" rel="stylesheet">
+        <meta name="description" content="How Triple-A hitting skills carry over to MLB: a Bayesian model on 5.6 million pitches, tested on real call-ups, with pre-registered 2027 forecasts for every Triple-A hitter.">
+        <meta property="og:type" content="article">
+        <meta property="og:site_name" content="Keenan Jajeh">
+        <meta property="og:title" content="Will it translate?">
+        <meta property="og:description" content="How Triple-A hitting skills carry over to MLB, and a 2027 forecast for every Triple-A hitter. Pick your team.">
+        <meta property="og:url" content="https://www.keenanjajeh.com/will-it-translate/">
+        <meta property="og:image" content="https://www.keenanjajeh.com/will-it-translate/share.png">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta property="og:image:alt" content="Will it translate? Projected 2027 MLB strikeout rates for Charlotte Knights hitters, with their 2026 Triple-A and MLB results.">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:image" content="https://www.keenanjajeh.com/will-it-translate/share.png">
     html-math-method: mathml
     smooth-scroll: false
     anchor-sections: false
