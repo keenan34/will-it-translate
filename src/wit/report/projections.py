@@ -153,13 +153,15 @@ def build_projections(cfg: Config) -> pl.DataFrame:
 MIN_TEAM_PA = 20  # a hitter is listed on any AAA team he batted 20+ times for, and on his main one
 
 
-def aaa_team_pa(warehouse: Path, season: int) -> pl.DataFrame:
-    """PA per hitter and AAA team for the season, with names."""
+def aaa_team_pa(warehouse: Path, season: int, level: str = "aaa") -> pl.DataFrame:
+    """PA per hitter and team for the season at one level (AAA by default), with names."""
+    if level not in ("aaa", "mlb"):
+        raise ValueError(f"unknown level {level!r}")
     sql = f"""
         select t.batter_id, p.full_name, t.bat_team as team, sum(t.pa)::bigint as pa
         from player_season_team t
         join stg_players p on p.player_id = t.batter_id
-        where t.season = {int(season)} and t.level = 'aaa'
+        where t.season = {int(season)} and t.level = '{level}'
         group by all
     """
     with duckdb.connect(str(warehouse), read_only=True) as con:
