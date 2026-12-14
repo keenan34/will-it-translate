@@ -148,6 +148,106 @@ def build_projections(cfg: Config) -> pl.DataFrame:
     return cohort.join(proj, on="batter_id").sort("clt_pa", "metric", descending=[True, False])
 
 
+# --- every Triple-A team ---
+
+MIN_TEAM_PA = 20  # a hitter is listed on any AAA team he batted 20+ times for, and on his main one
+
+
+def aaa_team_pa(warehouse: Path, season: int) -> pl.DataFrame:
+    """PA per hitter and AAA team for the season, with names."""
+    sql = f"""
+        select t.batter_id, p.full_name, t.bat_team as team, sum(t.pa)::bigint as pa
+        from player_season_team t
+        join stg_players p on p.player_id = t.batter_id
+        where t.season = {int(season)} and t.level = 'aaa'
+        group by all
+    """
+    with duckdb.connect(str(warehouse), read_only=True) as con:
+        df: pl.DataFrame = con.sql(sql).pl()
+    return df
+
+
+def aaa_teams_cohort(team_pa: pl.DataFrame, min_pa: int, always: list[int]) -> pl.DataFrame:
+    """One row per hitter with >= min_pa total AAA PA (plus `always`, the registered Knights).
+
+    primary_team is where he had the most PA; ties go to the alphabetically first team.
+    """
+    tot = team_pa.group_by("batter_id", "full_name").agg(pl.col("pa").sum().alias("aaa_pa"))
+    primary = (
+        team_pa.sort(["batter_id", "pa", "team"], descending=[False, True, False])
+        .group_by("batter_id", maintain_order=True)
+        .first()
+        .select("batter_id", pl.col("team").alias("primary_team"))
+    )
+    return (
+        tot.join(primary, on="batter_id")
+        .filter((pl.col("aaa_pa") >= min_pa) | pl.col("batter_id").is_in(always))
+        .sort("batter_id")
+    )
+
+
+def team_rosters(team_pa: pl.DataFrame, cohort: pl.DataFrame) -> pl.DataFrame:
+    """Which team pages show each cohort hitter: teams with >= MIN_TEAM_PA, plus his main one."""
+    return (
+        team_pa.join(cohort.select("batter_id", "primary_team"), on="batter_id")
+        .filter((pl.col("pa") >= MIN_TEAM_PA) | (pl.col("team") == pl.col("primary_team")))
+        .select("batter_id", "team", "pa")
+        .sort("team", "pa", descending=[False, True])
+    )
+
+
+class ForecastMismatchError(Exception):
+    """Re-running the registered Knights projections did not reproduce the registered file."""
+
+
+def check_matches_registered(knights: pl.DataFrame, registered: Path) -> None:
+    """The Knights rows must equal the registered forecast at its 4-decimal rounding."""
+    reg = pl.read_csv(registered)
+    mine = knights.with_columns(pl.col(pl.Float64).round(4))
+    if mine.columns != reg.columns or not mine.equals(reg.cast(mine.schema)):
+        raise ForecastMismatchError(f"Knights projections no longer match {registered}")
+
+
+def build_all_projections(cfg: Config, registered: Path) -> pl.DataFrame:
+    """2027 projections for every 2026 AAA hitter with 100+ PA, on all 30 teams.
+
+    The Knights cohort is projected exactly as registered in prereg-2027 (same cohort, same
+    random stream) and checked against that file, so a Knights hitter shows the same numbers
+    everywhere. Everyone else gets their own random stream.
+    """
+    fold = production_fold(cfg)
+    season = fold.last_train
+    knights = build_projections(cfg)
+    check_matches_registered(knights, registered)
+    knight_ids = knights["batter_id"].unique().to_list()
+
+    team_pa = aaa_team_pa(cfg.paths.warehouse, season)
+    cohort = aaa_teams_cohort(team_pa, cfg.thresholds.min_prospect_pa, knight_ids)
+    others = cohort.filter(~pl.col("batter_id").is_in(knight_ids))["batter_id"].to_list()
+    aaa = aaa_2026(cfg.paths.warehouse, season, others)
+    frames = []
+    for i, m in enumerate(METRICS):
+        idata = load(posterior_path(cfg, m, fold.name, cfg.production.version))
+        rng = np.random.default_rng([cfg.sampling.seed, 2027, i, 1])
+        frames.append(project_metric(cfg, idata, m, aaa, rng))
+
+    proj = pl.concat([knights.drop("full_name", "clt_pa", "cws_pa"), *frames])
+    ages = aaa_2026(cfg.paths.warehouse, season, cohort["batter_id"].to_list()).select(
+        "batter_id", pl.col("age_mid").round(1).alias("age")
+    )
+    return (
+        cohort.join(ages, on="batter_id")
+        .join(proj, on="batter_id")
+        .sort(
+            "primary_team",
+            pl.col("aaa_pa"),
+            "batter_id",
+            pl.col("metric").replace_strict(METRIC_ORDER),
+            descending=[False, True, False, False],
+        )
+    )
+
+
 def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -156,20 +256,30 @@ class ForecastExistsError(Exception):
     """A registered forecast is already on disk; it is never overwritten."""
 
 
-def write_prereg(cfg: Config, proj: pl.DataFrame, out_dir: Path, commit: str) -> Path:
+KNIGHTS_FORECAST = "2027 MLB true-talent rates, 2026 Charlotte Knights"
+
+
+def write_prereg(
+    cfg: Config,
+    proj: pl.DataFrame,
+    out_dir: Path,
+    commit: str,
+    stem: str = "knights",
+    forecast: str = KNIGHTS_FORECAST,
+    extra: dict[str, str] | None = None,
+) -> Path:
     """The pre-registered forecast: projections plus a manifest that pins exactly what made it.
 
     Refuses to overwrite: once tagged and published, a forecast is only ever scored.
     """
-    csv = out_dir / f"knights_{cfg.production.target_season}.csv"
+    csv = out_dir / f"{stem}_{cfg.production.target_season}.csv"
     if csv.exists() or (out_dir / "manifest.json").exists():
         raise ForecastExistsError(f"{out_dir} already holds a registered forecast")
     out_dir.mkdir(parents=True, exist_ok=True)
     proj.with_columns(pl.col(pl.Float64).round(4)).write_csv(csv)
     fold = production_fold(cfg)
     manifest = {
-        "forecast": "2027 MLB true-talent rates, 2026 Charlotte Knights "
-        f"({proj['batter_id'].n_unique()} hitters)",
+        "forecast": f"{forecast} ({proj['batter_id'].n_unique()} hitters)",
         "model": cfg.production.version,
         "train_seasons": list(fold.train_seasons),
         "code_commit": commit,
@@ -181,6 +291,7 @@ def write_prereg(cfg: Config, proj: pl.DataFrame, out_dir: Path, commit: str) ->
         "created_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         "scoring_plan": "After the 2027 season: log score and 80% coverage of each hitter's "
         "2027 MLB rates (hitters with MLB playing time), same harness as validation.",
+        **(extra or {}),
     }
     path = out_dir / "manifest.json"
     path.write_text(json.dumps(manifest, indent=2) + "\n")

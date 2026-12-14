@@ -133,6 +133,80 @@ def project(
     typer.echo(f"{proj['batter_id'].n_unique()} hitters; wrote {out_csv} and {out}/prospects.md")
 
 
+PREREG_ALL_DIR = Path("predictions/prereg_2027_all")
+
+
+@app.command("project-all")
+def project_all(
+    prereg: Annotated[
+        bool, typer.Option(help="Write the registered forecast (refuses to overwrite)")
+    ] = False,
+) -> None:
+    """2027 MLB projections for every 2026 AAA hitter with 100+ PA, on all 30 teams.
+
+    The Knights rows are checked against the registered prereg-2027 forecast first.
+    --prereg writes the registered all-teams forecast to predictions/ and refuses if one exists.
+    """
+    from wit.report.projections import build_all_projections, write_prereg
+
+    cfg = load_config()
+    target = cfg.production.target_season
+    proj = build_all_projections(cfg, PREREG_DIR / f"knights_{target}.csv")
+    if prereg:
+        write_prereg(
+            cfg,
+            proj,
+            PREREG_ALL_DIR,
+            _git_commit(),
+            stem="aaa",
+            forecast=f"2027 MLB true-talent rates, every 2026 Triple-A hitter with "
+            f"{cfg.thresholds.min_prospect_pa}+ PA plus the registered Knights cohort, 30 teams",
+            extra={"knights_rows": "identical to the prereg-2027 forecast (checked at build)"},
+        )
+        out_csv = PREREG_ALL_DIR / f"aaa_{target}.csv"
+    else:
+        cfg.paths.reports.mkdir(parents=True, exist_ok=True)
+        out_csv = cfg.paths.reports / f"projections_all_{target}.csv"
+        proj.write_csv(out_csv)
+    n_teams = proj["primary_team"].n_unique()
+    typer.echo(f"{proj['batter_id'].n_unique()} hitters, {n_teams} teams; wrote {out_csv}")
+
+
+@app.command("export-app")
+def export_app(
+    out: Annotated[Path, typer.Option(help="Where to write teams.json")] = Path(
+        "data/reports/app/teams.json"
+    ),
+) -> None:
+    """Write the "pick your team" page's data from the registered all-teams forecast."""
+    import hashlib
+    import json
+
+    import polars as pl
+
+    from wit.report.app_data import build_app_data, team_info
+    from wit.report.projections import aaa_team_pa, team_rosters
+    from wit.validate.splits import production_fold
+
+    cfg = load_config()
+    season = production_fold(cfg).last_train
+    csv = PREREG_ALL_DIR / f"aaa_{cfg.production.target_season}.csv"
+    proj = pl.read_csv(csv)
+    cohort = proj.unique("batter_id").select("batter_id", "primary_team")
+    rosters = team_rosters(aaa_team_pa(cfg.paths.warehouse, season), cohort)
+    meta = {
+        "season": season,
+        "target_season": cfg.production.target_season,
+        "model": cfg.production.version,
+        "tag": "prereg-2027-all",
+        "forecast_sha256": hashlib.sha256(csv.read_bytes()).hexdigest(),
+    }
+    data = build_app_data(proj, rosters, team_info(cfg.paths.raw, season), meta)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(data, separators=(",", ":")) + "\n")
+    typer.echo(f"{len(data['teams'])} teams, {len(data['hitters'])} hitters; wrote {out}")
+
+
 @app.command()
 def charts() -> None:
     """Render every README / write-up figure (light and dark) into docs/figures/."""

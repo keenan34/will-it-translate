@@ -9,6 +9,8 @@
 
 Write-up: **[www.keenanjajeh.com/will-it-translate](https://www.keenanjajeh.com/will-it-translate/)**, a plain-language main section plus a technical appendix.
 
+Pick your team: **[www.keenanjajeh.com/will-it-translate/teams](https://www.keenanjajeh.com/will-it-translate/teams/)** shows every 2026 Triple-A hitter's projected 2027 MLB skills, team by team.
+
 ## Key findings
 
 1. **Discipline drops, contact holds.** Moving from an average International League park to MLB, the changes are:
@@ -43,6 +45,8 @@ It's fit in PyMC with nutpie. Every fit must pass a convergence gate (R-hat < 1.
 ## Pre-registered forecast
 
 `predictions/prereg_2027/` holds the 2027 projections for all 27 Knights hitters, plus a manifest pinning the code commit, config and posterior checksums. It's tagged **`prereg-2027`**. The code refuses to overwrite it (`wit project --prereg`). A public copy is published with the write-up. The forecast will be scored after the 2027 season.
+
+`predictions/prereg_2027_all/` does the same for every 2026 Triple-A hitter with 100+ PA (565 hitters, 30 teams), tagged **`prereg-2027-all`** (`wit project-all --prereg`). Its Knights rows are checked to be identical to `prereg-2027` before anything is written. `wit export-app` turns it into the team page's data.
 
 ## Reproduce
 
